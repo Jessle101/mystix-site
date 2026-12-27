@@ -4,7 +4,7 @@ Plain files, no build step. Open `index.html` to view it.
 
 - `index.html` Home, `play.html` Play, `contact.html` Contact
 - `witches-and-wizards.html` the game page with reviews (`game.js`), `rating.js` the rating box on Play
-- `chat.js` the live chat on the game page, rules in `../chat.sql`. To remove a message, delete its row in the `chat` table in Supabase
+- `chat.js` the live chat on the game page, rules in `../chat.sql`. The top of that file explains removing messages, reading reports, banning and the blocked words
 - `account.html` Register, Log In and forgotten passwords (`login.js`). `account.js` is on every page: the buttons at the top and the login itself
 - `download.html` the locked downloads (`download.js`)
 - **Accounts** are the Witches and Wizards ones, in Supabase. The review and download rules (hours, discoveries, stars) are in `../reviews.sql`, already applied: change them there and in Supabase, not only on the page.

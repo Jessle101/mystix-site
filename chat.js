@@ -1,51 +1,80 @@
-// Live chat on the game page. Everyone can read it, and logged-in players with 15 minutes in the game can write.
-// OPEN = false shows it grayed out as "Coming soon". To open it: set OPEN to true and run the last line of ../chat.sql in Supabase.
-const OPEN = false;
+// Live chat on the game page. Only logged-in players of 18 or over see the messages. The server checks everything again.
 {
-  const log = el('log'), form = el('chat'), box = el('line'), tell = t => { el('told').textContent = t; el('told').hidden = !t; };
-  let last = 0, busy = false, timer = 0;
+  const talk = el('talk'), log = el('log'), form = el('chat'), box = el('line'), join = el('join'), dob = el('dob'), NEED = 900;
+  const tell = t => { el('told').textContent = t; el('told').hidden = !t; };
+  let last = 0, busy = false, timer = 0, state = '', turn = 0;
 
+  function button(text, m, what, done) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-label', `${text} ${what === 'report' ? 'this message from ' : ''}${m.name}`);
+    b.onclick = async () => { b.disabled = true; const r = await flag(m.id, what); if (r) { b.disabled = false; tell(r); } else done(b); };
+    return b;
+  }
+  async function flag(id, what) {
+    const k = await MX.token(), r = k ? await MX.rpc('mx_flag', { p_id: id, p_what: what }, k) : { code: 'offline' };
+    return !r.ok ? MX.why(r) : r.d === 'ok' ? '' : 'That message is gone.';
+  }
   function add(m) {
     const p = document.createElement('p'), n = document.createElement('b'), t = document.createElement('small');
-    n.textContent = m.name; t.textContent = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    t.title = new Date(m.at).toLocaleString();
-    if (m.name === MX.user?.name) p.className = 'me';
-    p.append(n, ' ', t, document.createElement('br'), m.body); log.append(p);
+    n.textContent = m.name; t.textContent = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); t.title = new Date(m.at).toLocaleString();
+    p.append(n, ' ', t);
+    if (m.mine) p.className = 'me';
+    else p.append(button('Report', m, 'report', b => { b.textContent = 'Reported'; }), button('Block', m, 'block', () => { clear(); tell(`You won't see messages from ${m.name} any more.`); pull(); }));
+    p.append(document.createElement('br'), m.body); log.append(p);
   }
+  const clear = () => { turn++; last = 0; log.replaceChildren(); };
   async function pull() {
-    if (busy) return; busy = true;
-    const r = await MX.rpc('mx_chat', { p_game: GAME, p_after: last }); busy = false;
-    if (!r.ok) { if (!last) el('empty').textContent = MX.why(r); return; }
-    el('empty').textContent = 'Nothing here yet (for now)';
-    if (!r.d.length) return;
-    const low = log.scrollHeight - log.scrollTop - log.clientHeight < 60;   // stay put when someone is reading older messages
-    r.d.forEach(add); last = r.d.at(-1).id; el('empty').hidden = true;
-    while (log.children.length > 200) log.firstChild.remove();
-    if (low) log.scrollTop = log.scrollHeight;
+    if (busy || !MX.user) return; busy = true;
+    const now = turn, k = await MX.token(), r = k ? await MX.rpc('mx_chat', { p_game: GAME, p_after: last }, k) : { code: 'offline' }; busy = false;
+    if (now !== turn) return pull();
+    if (!r.ok || !r.d) { if (!last) el('empty').textContent = MX.why(r); return; }
+    state = r.d.state; who();
+    if (state !== 'ok') return;
+    el('unblock').hidden = !r.d.blocked; el('empty').textContent = 'Nothing here yet (for now)';
+    if (r.d.list.length) {
+      const low = log.scrollHeight - log.scrollTop - log.clientHeight < 60;   // stay put when someone is reading older messages
+      r.d.list.forEach(add); last = r.d.list.at(-1).id;
+      while (log.children.length > 200) log.firstChild.remove();
+      if (low) log.scrollTop = log.scrollHeight;
+    }
+    el('empty').hidden = !!log.children.length;
+  }
+  // what to show: a login link when logged out, the date of birth first, then the chat. Nothing under 18
+  function who() {
+    const ok = state === 'ok', enough = !!mine && mine.played >= NEED;
+    talk.hidden = state === 'minor';
+    if (!MX.user) {
+      const a = document.createElement('a'); a.textContent = 'Login'; a.href = 'account.html?to=game#login';
+      el('empty').replaceChildren(a, ' to see chat'); el('empty').hidden = false;
+      dob.hidden = log.hidden = form.hidden = join.hidden = el('unblock').hidden = true; return;
+    }
+    dob.hidden = state !== 'age'; log.hidden = !ok; if (state === 'age') el('empty').hidden = true;
+    form.hidden = !ok || !enough; join.hidden = !ok || enough || !mine;
+    if (mine) join.textContent = `Play for 15 minutes to join the chat. Your account has ${words(mine.played)} so far. It updates when the game saves online.`;
   }
   // new messages every 4 seconds, only while the page is in view
-  const run = () => { clearInterval(timer); if (!document.hidden) { pull(); timer = setInterval(pull, 4000); } };
-  const NEED = 900, join = el('join'), links = [...join.childNodes];
-  const who = () => {
-    const ok = !!MX.user && !!mine && mine.played >= NEED;
-    form.hidden = !ok; join.hidden = ok || !!MX.user && !mine;
-    if (!MX.user) join.replaceChildren(...links);
-    else if (mine) join.textContent = `Play for 15 minutes to join the chat. Your account has ${words(mine.played)} so far. It updates when the game saves online.`;
-  };
+  const run = () => { clearInterval(timer); if (!document.hidden) { pull(); timer = setInterval(() => (state === '' || state === 'ok') && pull(), 4000); } };
+  const SAY = { slow: 'Wait a few seconds between messages.', early: 'You need 15 minutes in the game first.', rude: 'That message has a blocked word in it. Please change it.', banned: "You can't write in the chat any more.", bad: 'Messages can be up to 300 characters.' };
+
   form.addEventListener('submit', async e => {
     e.preventDefault(); const b = el('send'), text = box.value.trim(); if (!text || b.disabled) return;
     b.disabled = true; tell('');
     const k = await MX.token(), r = k ? await MX.rpc('mx_say', { p_game: GAME, p_body: text }, k) : { code: 'offline' };
-    b.disabled = false; who();
+    b.disabled = false;
     if (r.ok && r.d === 'ok') { box.value = ''; log.scrollTop = log.scrollHeight; await pull(); }
-    else tell(!r.ok ? MX.why(r) : r.d === 'early' ? 'You need 15 minutes in the game first.' : r.d === 'slow' ? 'Wait a few seconds between messages.' : 'Messages can be up to 300 characters.');
+    else tell(!r.ok ? MX.why(r) : SAY[r.d] || MX.why({}));
     box.focus();
   });
-  if (!OPEN) {
-    el('empty').textContent = 'Nothing here yet (for now)';
-    join.hidden = true; form.hidden = false; form.classList.add('off'); box.disabled = el('send').disabled = true; box.placeholder = 'Coming soon';
-  } else {
-  addEventListener('mx-account', who); addEventListener('mx-me', who); addEventListener('visibilitychange', run);
-  who(); run();
-  }
+  dob.addEventListener('submit', async e => {
+    e.preventDefault(); const b = dob.querySelector('.go'), d = el('born').value, oops = t => { el('oops').textContent = t; el('oops').hidden = !t; };
+    if (!d) return oops('Enter your full date of birth.');
+    b.disabled = true; oops('');
+    const k = await MX.token(), r = k ? await MX.rpc('mx_age', { p_dob: d }, k) : { code: 'offline' };
+    b.disabled = false;
+    if (!r.ok) return oops(MX.why(r));
+    if (r.d === 'bad') return oops('That date does not look right. Please check it.');
+    el('born').value = ''; await pull();
+  });
+  el('unblock').addEventListener('click', async () => { const t = await flag(0, 'unblock'); if (!t) { clear(); pull(); } tell(t); });
+  addEventListener('mx-account', () => { state = ''; tell(''); clear(); el('empty').textContent = 'Loading...'; who(); pull(); }); addEventListener('mx-me', who);
+  addEventListener('visibilitychange', run); who(); run();
 }
