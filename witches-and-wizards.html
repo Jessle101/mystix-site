@@ -63,6 +63,11 @@
 <label for="line">Your message</label>
 <div class="row"><input id="line" maxlength="300" autocomplete="off" enterkeyhint="send"><button class="go" id="send">Send</button></div>
 </form>
+<dialog id="civil" aria-labelledby="ask">
+<p id="ask"><b>Will you keep things civil and treat everyone with respect?</b></p>
+<p>Mean-spirited or harmful behaviour can lead to a temp or permanent ban.</p>
+<form method="dialog"><button class="go" value="yes">Yes, I will</button><button class="link" value="">Cancel</button></form>
+</dialog>
 <p class="note" id="told" role="status" hidden></p>
 <button type="button" class="link" id="unblock" hidden>Unblock everyone</button>
 </section>

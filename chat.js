@@ -13,12 +13,31 @@
     const k = await MX.token(), r = k ? await MX.rpc('mx_flag', { p_id: id, p_what: what }, k) : { code: 'offline' };
     return !r.ok ? MX.why(r) : r.d === 'ok' ? '' : 'That message is gone.';
   }
+  // for @mystix.games accounts: ban the writer of a message for a while or for good, and lift it again
+  function bans(m) {
+    const s = document.createElement('span'), put = (...x) => s.replaceChildren(...x);
+    const act = (text, go) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-label', `${text}: ${m.name}`); b.onclick = go; return b; };
+    const set = (text, hours) => act(text, async () => {
+      s.querySelectorAll('button').forEach(b => b.disabled = true);
+      const k = await MX.token(), r = k ? await MX.rpc('mx_ban', { p_id: m.id, p_hours: hours }, k) : { code: 'offline' };
+      if (r.ok && r.d === 'ok') { clear(); tell(hours ? `${m.name} is banned from the chat${hours < 0 ? ' permanently' : ' for ' + text.toLowerCase()}.` : `${m.name} can write in the chat again.`); return pull(); }
+      tell(!r.ok ? MX.why(r) : 'That did not work. The message may be gone.'); start();
+    });
+    const start = () => {
+      if (!m.ban) return put(act('Ban', () => { put('Ban for:', set('1 hour', 1), set('1 day', 24), set('7 days', 168), set('Permanent', -1), act('Cancel', () => { start(); s.querySelector('button').focus(); })); s.querySelector('button').focus(); }));
+      put(m.ban === 'always' ? 'Banned permanently' : `Banned until ${when(m.ban)}`, set('Unban', 0));
+    };
+    s.className = 'bans'; start(); return s;
+  }
+  const when = t => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  let admin = false;
   function add(m) {
     const p = document.createElement('p'), n = document.createElement('b'), t = document.createElement('small');
     n.textContent = m.name; t.textContent = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); t.title = new Date(m.at).toLocaleString();
     p.append(n, ' ', t);
     if (m.mine) p.className = 'me';
     else p.append(button('Report', m, 'report', b => { b.textContent = 'Reported'; }), button('Block', m, 'block', () => { clear(); tell(`You won't see messages from ${m.name} any more.`); pull(); }));
+    if (admin && !m.mine && m.ban !== 'team') p.append(bans(m));
     p.append(document.createElement('br'), m.body); log.append(p);
   }
   const clear = () => { turn++; last = 0; log.replaceChildren(); };
@@ -27,7 +46,7 @@
     const now = turn, k = await MX.token(), r = k ? await MX.rpc('mx_chat', { p_game: GAME, p_after: last }, k) : { code: 'offline' }; busy = false;
     if (now !== turn) return pull();
     if (!r.ok || !r.d) { if (!last) el('empty').textContent = MX.why(r); return; }
-    state = r.d.state; who();
+    state = r.d.state; admin = !!r.d.admin; who();
     if (state !== 'ok') return;
     el('unblock').hidden = !r.d.blocked; el('empty').textContent = 'Nothing here yet (for now)';
     if (r.d.list.length) {
@@ -53,15 +72,20 @@
   }
   // new messages every 4 seconds, only while the page is in view
   const run = () => { clearInterval(timer); if (!document.hidden) { pull(); timer = setInterval(() => (state === '' || state === 'ok') && pull(), 4000); } };
-  const SAY = { slow: 'Wait a few seconds between messages.', early: 'You need 15 minutes in the game first.', rude: 'That message has a blocked word in it. Please change it.', banned: "You can't write in the chat any more.", bad: 'Messages can be up to 300 characters.' };
+  const SAY = { slow: 'Wait a few seconds between messages.', early: 'You need 15 minutes in the game first.', rude: 'That message has a blocked word in it. Please change it.', banned: "You're permanently banned from the chat.", bad: 'Messages can be up to 300 characters.' };
 
+  // asked once for each account on this device, the first time someone goes to type
+  const civil = el('civil'), KEPT = () => 'mystix-civil-' + (MX.user?.id || MX.user?.name || MX.user), agreed = () => { try { return !!localStorage.getItem(KEPT()); } catch { return civil.returnValue === 'yes'; } };
+  const ask = () => { if (agreed()) return false; box.blur(); civil.returnValue = ''; if (!civil.open) civil.showModal(); return true; };
+  box.addEventListener('focus', ask);
+  civil.addEventListener('close', () => { if (civil.returnValue !== 'yes') return; try { localStorage.setItem(KEPT(), '1'); } catch {} box.focus(); });
   form.addEventListener('submit', async e => {
-    e.preventDefault(); const b = el('send'), text = box.value.trim(); if (!text || b.disabled) return;
+    e.preventDefault(); if (ask()) return; const b = el('send'), text = box.value.trim(); if (!text || b.disabled) return;
     b.disabled = true; tell('');
     const k = await MX.token(), r = k ? await MX.rpc('mx_say', { p_game: GAME, p_body: text }, k) : { code: 'offline' };
     b.disabled = false;
     if (r.ok && r.d === 'ok') { box.value = ''; log.scrollTop = log.scrollHeight; await pull(); }
-    else tell(!r.ok ? MX.why(r) : SAY[r.d] || MX.why({}));
+    else tell(!r.ok ? MX.why(r) : r.d?.startsWith('until ') ? `You're banned from the chat until ${when(r.d.slice(6))}.` : SAY[r.d] || MX.why({}));
     box.focus();
   });
   // dd/mm/yyyy, the same in every browser. The slashes come by themselves, and the date is repeated in words
