@@ -1,4 +1,6 @@
 // Live chat on the game page. Everyone can read it, and logged-in players with 15 minutes in the game can write.
+// OPEN = false shows it grayed out as "Coming soon". To open it: set OPEN to true and run the last line of ../chat.sql in Supabase.
+const OPEN = false;
 {
   const log = el('log'), form = el('chat'), box = el('line'), tell = t => { el('told').textContent = t; el('told').hidden = !t; };
   let last = 0, busy = false, timer = 0;
@@ -39,6 +41,11 @@
     else tell(!r.ok ? MX.why(r) : r.d === 'early' ? 'You need 15 minutes in the game first.' : r.d === 'slow' ? 'Wait a few seconds between messages.' : 'Messages can be up to 300 characters.');
     box.focus();
   });
+  if (!OPEN) {
+    el('empty').textContent = 'Nothing here yet (for now)';
+    join.hidden = true; form.hidden = false; form.classList.add('off'); box.disabled = el('send').disabled = true; box.placeholder = 'Coming soon';
+  } else {
   addEventListener('mx-account', who); addEventListener('mx-me', who); addEventListener('visibilitychange', run);
   who(); run();
+  }
 }
