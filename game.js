@@ -40,10 +40,10 @@ async function reviews() {
 function show() {
   const t = el('time'), ok = !!mine && mine.played >= mine.need;
   el('fields').disabled = el('post').disabled = !ok;
-  el('bar').style.width = mine ? Math.min(100, mine.played / mine.need * 100) + '%' : 0;
+  el('bar').style.width = !mine ? 0 : ok ? '100%' : mine.played / mine.need * 100 + '%';
   dispatchEvent(new Event('mx-me'));
   el('post').textContent = mine?.stars ? 'Update review' : 'Post review';
-  if (mine) t.textContent = ok ? `You've played for ${words(mine.played)}, so you can write a review.` : `Play for 2 hours to write a review. Your account has ${words(mine.played)} so far. It updates when the game saves online.`;
+  if (mine) t.textContent = mine.team ? "You're on the Mystix team, so you can write a review any time." : ok ? `You've played for ${words(mine.played)}, so you can write a review.` : `Play for 2 hours to write a review. Your account has ${words(mine.played)} so far. It updates when the game saves online.`;
   else {
     const a = (x, h) => { const l = document.createElement('a'); l.textContent = x; l.href = 'account.html?to=game#' + h; return l; };
     t.replaceChildren(a('Log in', 'login'), ' or ', a('register', 'register'), ' to write a review. You also need 2 hours in the game, played while logged in to the same account.');

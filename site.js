@@ -1,5 +1,5 @@
-// Paste the Web3Forms access key here and messages go straight to the inbox.
-// While it is empty, the form opens the visitor's own email app instead.
+// Contact messages are saved in Supabase, in the table "messages" (rules in ../contact.sql).
+// Paste a Web3Forms access key here and each one also goes to the inbox.
 const KEY = '';
 const MAIL = 'support@mystix.games';
 
@@ -17,19 +17,18 @@ if (form) form.addEventListener('submit', async e => {
   const note = document.getElementById('note'), button = form.querySelector('.go');
   const say = text => { note.textContent = text; note.hidden = false; };
   const v = Object.fromEntries(new FormData(form));
-  const subject = `[${v.topic}] from ${v.name}`;
-  if (!KEY) {
-    location.href = `mailto:${MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(v.message + '\n\n' + v.name + '\n' + v.email)}`;
-    return say(`Press send in your email app to finish. If it didn't open, write to ${MAIL}.`);
-  }
+  if (v.botcheck) return say('Sent! Thanks for writing to us.');   // only robots tick the hidden box
   button.disabled = true; say('Sending...');
-  try {
-    const r = await fetch('https://api.web3forms.com/submit', {
+  const r = await MX.rpc('mx_contact', { p_topic: v.topic, p_name: v.name, p_email: v.email, p_body: v.message }, await MX.token());
+  let sent = r.ok && r.d === 'ok';
+  if (KEY && r.d !== 'bad' && r.d !== 'busy') try {
+    const w = await fetch('https://api.web3forms.com/submit', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ access_key: KEY, subject, from_name: 'Mystix website', ...v })
+      body: JSON.stringify({ access_key: KEY, subject: `[${v.topic}] from ${v.name}`, from_name: 'Mystix website', ...v })
     });
-    if (!r.ok || !(await r.json()).success) throw 0;
-    form.reset(); say('Sent! Thanks for writing to us.');
-  } catch { say(`That didn't send. Please try again, or write to ${MAIL}.`); }
+    sent = w.ok && (await w.json()).success || sent;
+  } catch {}
+  if (sent) { form.reset(); say('Sent! Thanks for writing to us.'); }
+  else say(r.d === 'bad' ? 'Please check that every box is filled in and your email is right.' : r.d === 'busy' ? `Too many messages right now. Try again later, or write to ${MAIL}.` : `That didn't send. Please try again, or write to ${MAIL}.`);
   button.disabled = false;
 });

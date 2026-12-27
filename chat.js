@@ -40,7 +40,7 @@
   }
   // what to show: a login link when logged out, the date of birth first, then the chat. Nothing under 18
   function who() {
-    const ok = state === 'ok', enough = !!mine && mine.played >= NEED;
+    const ok = state === 'ok', enough = !!mine && (mine.team || mine.played >= NEED);
     talk.hidden = state === 'minor';
     if (!MX.user) {
       const a = document.createElement('a'); a.textContent = 'Login'; a.href = 'account.html?to=game#login';

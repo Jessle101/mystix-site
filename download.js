@@ -16,7 +16,7 @@ function show(d) {
     return x;
   }));
   const s = el('state');
-  if (d) s.textContent = d.open ? `You've unlocked the downloads, ${d.name}. Thank you for playing!` : 'Reach all three goals to unlock the downloads. Your progress updates when the game saves online.';
+  if (d) s.textContent = d.team ? `You're on the Mystix team, ${d.name}, so the downloads are open.` : d.open ? `You've unlocked the downloads, ${d.name}. Thank you for playing!` : 'Reach all three goals to unlock the downloads. Your progress updates when the game saves online.';
   else {
     const a = (x, h) => { const l = document.createElement('a'); l.textContent = x; l.href = 'account.html?to=download#' + h; return l; };
     s.replaceChildren(a('Log in', 'login'), ' or ', a('register', 'register'), ' to see your progress. It counts while you play logged in to the same account.');
