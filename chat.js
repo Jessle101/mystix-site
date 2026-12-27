@@ -64,15 +64,26 @@
     else tell(!r.ok ? MX.why(r) : SAY[r.d] || MX.why({}));
     box.focus();
   });
+  // dd/mm/yyyy, the same in every browser. The slashes come by themselves, and the date is repeated in words
+  const date = () => {
+    const [, d, m, y] = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(el('born').value.trim()) || [], t = new Date(Date.UTC(y, m - 1, d));
+    return y && y >= 1900 && t.getUTCMonth() === m - 1 && t.getUTCDate() === +d && t <= new Date() ? t : null;
+  };
+  el('born').addEventListener('input', e => {
+    const i = e.target, end = i.selectionStart === i.value.length;
+    if (end && !e.inputType?.startsWith('delete')) i.value = i.value.replace(/[^\d/]/g, '').replace(/^(\d{2})(?=\d|$)/, '$1/').replace(/^(\d{1,2}\/\d{2})(?=\d|$)/, '$1/').replace(/\/{2,}/g, '/').slice(0, 10);
+    const t = date(); el('means').hidden = !t; if (t) el('oops').textContent = '';
+    if (t) el('means').textContent = t.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  });
   dob.addEventListener('submit', async e => {
-    e.preventDefault(); const b = dob.querySelector('.go'), d = el('born').value, oops = t => { el('oops').textContent = t; el('oops').hidden = !t; };
-    if (!d) return oops('Enter your full date of birth.');
+    e.preventDefault(); const b = dob.querySelector('.go'), d = date(), oops = t => { el('oops').textContent = t; el('oops').hidden = !t; };
+    if (!d) return oops('Enter your full date of birth as dd/mm/yyyy.');
     b.disabled = true; oops('');
-    const k = await MX.token(), r = k ? await MX.rpc('mx_age', { p_dob: d }, k) : { code: 'offline' };
+    const k = await MX.token(), r = k ? await MX.rpc('mx_age', { p_dob: d.toISOString().slice(0, 10) }, k) : { code: 'offline' };
     b.disabled = false;
     if (!r.ok) return oops(MX.why(r));
     if (r.d === 'bad') return oops('That date does not look right. Please check it.');
-    el('born').value = ''; await pull();
+    el('born').value = ''; el('means').hidden = true; await pull();
   });
   el('unblock').addEventListener('click', async () => { const t = await flag(0, 'unblock'); if (!t) { clear(); pull(); } tell(t); });
   addEventListener('mx-account', () => { state = ''; tell(''); clear(); el('empty').textContent = 'Loading...'; who(); pull(); }); addEventListener('mx-me', who);

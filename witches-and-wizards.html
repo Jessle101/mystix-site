@@ -50,8 +50,9 @@
 <h2 id="ct">Live chat</h2>
 <form id="dob" hidden>
 <label for="born">Your date of birth</label>
-<div class="row"><input id="born" type="date" min="1900-01-01" autocomplete="bday"><button class="go">Continue</button></div>
-<p class="bad"><b>Lying about age can result in a permanent account ban.</b></p>
+<div class="row"><input id="born" inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10" autocomplete="off" aria-describedby="means"><button class="go">Continue</button></div>
+<p id="means" role="status" hidden></p>
+<p class="bad scare"><b>WARNING</b> Lying about your age can result in a permanent account ban. You will lose <b>ALL</b> in-game progress if banned.</p>
 <p class="tiny">Saved to your account for good, so check it first. Other players can't see it.</p>
 <p class="note bad" id="oops" role="alert" hidden></p>
 </form>

@@ -69,3 +69,4 @@ main.gp{justify-content:flex-start;padding-top:20px;gap:18px}.gp h1{font-size:cl
 .tiny{font-size:15px;color:#5f594c}
 .duo:has(#talk[hidden]){grid-template-columns:minmax(0,900px);justify-content:center}
 #log button,.talk .link{border:0;background:none;padding:6px 0 6px 12px;font:500 15px "Zilla Slab",Georgia,serif;color:#5f594c;text-decoration:underline;cursor:pointer}.talk .link{padding:10px 0;justify-self:start}#log button:disabled{text-decoration:none;cursor:default}.talk #dob{border:0;padding:0}
+.scare{background:#a3142f;color:#fff;font-weight:700;padding:12px 14px;border-radius:10px}.scare b:first-child{display:block;font-size:1.25em;letter-spacing:.08em}
