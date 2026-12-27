@@ -66,3 +66,4 @@ main.gp{justify-content:flex-start;padding-top:20px;gap:18px}.gp h1{font-size:cl
 #log{height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;border:2px solid #e4d7b4;border-radius:12px;padding:14px}#log:empty{display:none}#log p{overflow-wrap:anywhere;line-height:1.35}#log b{color:#a3213a}#log .me b{color:#14684a}#log>:first-child{margin-top:auto}
 .talk .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.talk input{height:50px;width:100%;font:inherit;padding:10px 12px;border:2px solid #cdbf9c;border-radius:10px;background:#fff;color:#1c1c1c}.talk .go{padding:0 20px}
 @media(max-width:900px){.duo{grid-template-columns:minmax(0,1fr)}#log{height:340px}}
+#empty{border:2px solid #e4d7b4;border-radius:12px;padding:60px 14px;text-align:center;color:#5f594c}

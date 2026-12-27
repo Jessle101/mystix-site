@@ -14,7 +14,7 @@
     if (busy) return; busy = true;
     const r = await MX.rpc('mx_chat', { p_game: GAME, p_after: last }); busy = false;
     if (!r.ok) { if (!last) el('empty').textContent = MX.why(r); return; }
-    el('empty').textContent = 'No messages yet. Say hi!';
+    el('empty').textContent = 'Nothing here yet (for now)';
     if (!r.d.length) return;
     const low = log.scrollHeight - log.scrollTop - log.clientHeight < 60;   // stay put when someone is reading older messages
     r.d.forEach(add); last = r.d.at(-1).id; el('empty').hidden = true;
