@@ -1,0 +1,122 @@
+// The Register, Log In, code and new password screens. The rules match the ones in the game.
+const WAIT = 'mystix-signup', box = document.getElementById('card'), $ = id => document.getElementById(id);
+let pw = '', session = null, wait = null, timer = 0;
+try { wait = JSON.parse(localStorage.getItem(WAIT)); } catch {}
+const keepWait = w => { wait = w; try { w ? localStorage.setItem(WAIT, JSON.stringify(w)) : localStorage.removeItem(WAIT); } catch {} };
+const field = (id, label, type, more = '', hint = '') => `<div><label for="${id}">${label}</label><input id="${id}" type="${type}" ${more} autocapitalize="none" spellcheck="false" aria-describedby="${id}_h">${hint ? `<small id="${id}_h">${hint}</small>` : ''}</div>`;
+const EMAIL = field('em', 'Email', 'email', 'autocomplete="email" maxlength="254"');
+const NEW = field('p1', 'Password', 'password', 'autocomplete="new-password" maxlength="72"', 'At least 8 characters, with a small letter, a capital letter, a number and a symbol such as ! or ?') + field('p2', 'Confirm password', 'password', 'autocomplete="new-password" maxlength="72"');
+
+// one screen: a title, a line of text, its fields, the main button and what it does. go() returns a message when something is wrong
+function screen(title, text, fields, yes, go, links = []) {
+  clearInterval(timer);
+  box.innerHTML = `<h1></h1><p class="tx"></p><form novalidate>${fields}<p class="note bad" id="oops" role="alert"></p><button class="go"></button></form><div class="links"></div>`;
+  box.querySelector('h1').textContent = title;
+  const tx = box.querySelector('.tx'); tx.textContent = text; tx.hidden = !text;
+  const b = box.querySelector('.go'); b.textContent = yes;
+  for (const [t, f, id] of links) { const l = document.createElement('button'); l.type = 'button'; l.textContent = t; l.onclick = f; if (id) l.id = id; box.querySelector('.links').append(l); }
+  box.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); if (b.disabled) return;
+    $('oops').textContent = ''; b.disabled = true; b.textContent = 'One moment...';
+    let m; try { m = await go(); } catch { m = MX.why({}); }
+    if (!b.isConnected) return;
+    b.disabled = false; b.textContent = yes; if (m) $('oops').textContent = m;
+  };
+  if (matchMedia('(hover:hover)').matches) box.querySelector('input')?.focus();
+}
+const mail = () => { const m = $('em').value.trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m) ? m : ''; };
+const EASY = /^(.)\1*$|^(password|passwort|qwerty|qwertyuiop|letmein|iloveyou|welcome|abc|asdfghjkl|admin)?[0-9!]*$/i;
+function badPass(not = []) {
+  const p = $('p1').value;
+  if (p.length < 8 || !/[a-z]/.test(p) || !/[A-Z]/.test(p) || !/[0-9]/.test(p) || !/[!-\/:-@[-`{-~]/.test(p)) return 'Use a password with at least 8 characters: a small letter, a capital letter, a number and a symbol such as ! or ?';
+  if (new TextEncoder().encode(p).length > 72) return 'That password is too long.';
+  if (EASY.test(p) || not.includes(p.toLowerCase())) return 'That password is too easy to guess.';
+  if (p !== $('p2').value) return 'The two passwords are not the same.';
+}
+async function finish(s) {
+  if (!await MX.enter(s)) return MX.why({});
+  pw = ''; session = null; keepWait(null);
+  const back = new URLSearchParams(location.search).get('to');
+  location.href = back === 'game' ? 'witches-and-wizards.html#reviews' : back === 'download' ? 'download.html' : 'index.html';
+}
+
+function register() {
+  screen('Register', 'One account for Mystix and Witches and Wizards. If you already have one in the game, log in with it.',
+    field('nm', 'Username', 'text', 'autocomplete="username" maxlength="15"', '3 to 15 characters: letters, numbers and one space') + EMAIL + NEW, 'Create account', async () => {
+      const n = $('nm').value.normalize('NFC').trim(), m = mail();
+      if (n.length < 3) return 'Choose a username with at least 3 characters.';
+      if (!m) return 'Enter your full email address.';
+      const e = badPass([n.toLowerCase(), m, m.split('@')[0]]); if (e) return e;
+      const p = $('p1').value, q = await MX.rpc('ww_name_state', { p_name: n, p_email: m });
+      if (!q.ok) return MX.why(q);
+      if (q.d !== 'ok') return q.d === 'taken' ? 'Someone already has that username. Try another one.' : 'That username is not allowed. Use letters, numbers and at most one space.';
+      const ticket = [...crypto.getRandomValues(new Uint8Array(20))].map(x => x.toString(16).padStart(2, '0')).join('');
+      const r = await MX.req('/auth/v1/signup', { email: m, password: p, data: { username: n, ticket } });
+      if (['user_already_exists', 'email_exists'].includes(r.code) || r.ok && r.d?.identities?.length === 0) return 'This email already has an account. Log in instead.';
+      if (!r.ok) return r.status === 500 ? 'The code could not be sent. Please try again in a moment.' : MX.why(r);
+      pw = p; keepWait({ email: m, name: n, ticket, sent: MX.now() });
+      if (r.d?.access_token) return finish(r.d);
+      code();
+    }, [['I already have an account', () => go('login')]]);
+}
+function login() {
+  screen('Log In', 'Use your Witches and Wizards account.', EMAIL + field('p1', 'Password', 'password', 'autocomplete="current-password" maxlength="72"'), 'Log in', async () => {
+    const m = mail(), p = $('p1').value;
+    if (!m || !p) return 'Enter your email and password.';
+    const r = await MX.req('/auth/v1/token?grant_type=password', { email: m, password: p });
+    if (r.code === 'email_not_confirmed') { pw = p; if (wait?.email !== m) keepWait({ email: m, name: '', ticket: '', sent: 0 }); return void code(); }
+    return r.ok ? finish(r.d) : MX.why(r);
+  }, [['Forgot password', () => forgot($('em').value)], ['Create an account', () => go('register')]]);
+}
+function forgot(m) {
+  screen('Forgot Password', 'We send a 6-digit code to your email. Then you choose a new password.', EMAIL, 'Send code', async () => {
+    const m = mail(); if (!m) return 'Enter your full email address.';
+    const r = await MX.req('/auth/v1/recover', { email: m });
+    if (!r.ok) return MX.why(r);
+    code({ email: m, sent: MX.now() });
+  }, [['Back', login]]);
+  $('em').value = m || '';
+}
+// the 6-digit code. Without `lost` it finishes a new account
+function code(lost) {
+  const w = lost || wait; let tries = 0;
+  screen('Check Your Email', `${lost ? 'If this email has an account, a 6-digit code was sent to' : 'We sent a 6-digit code to'} ${w.email}. Look in your spam folder too.`,
+    field('cd', '6-digit code', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6"'), 'Verify', async () => {
+      if (session?.done === w.email) return finish(session);
+      const c = $('cd').value.replace(/\D/g, ''); if (c.length !== 6) return 'The code has 6 numbers.';
+      if (tries >= 5) return 'Too many wrong codes. Send a new one.';
+      const r = await MX.req('/auth/v1/verify', { type: lost ? 'recovery' : 'email', email: w.email, token: c });
+      if (!r.ok || !r.d?.access_token) { if (r.status) tries++; return MX.why(r); }
+      session = r.d; if (lost) return void fresh();
+      // someone else had begun a sign-up with this email: the name and the password become yours
+      if (w.ticket && session.user?.user_metadata?.ticket !== w.ticket) {
+        const q = await MX.rpc('ww_claim', { p_name: w.name }, session.access_token); if (!q.ok) return MX.why(q);
+        if (!pw) return void fresh();
+        const z = await MX.req('/auth/v1/user', { password: pw }, { token: session.access_token, method: 'PUT' });
+        if (!z.ok && z.code !== 'same_password') return void fresh();
+      }
+      session.done = w.email; return finish(session);
+    }, [['Send a new code', async () => {
+      $('rs').disabled = true;
+      const r = lost ? await MX.req('/auth/v1/recover', { email: w.email }) : await MX.req('/auth/v1/resend', { type: 'signup', email: w.email });
+      if (r.ok || r.code === 'over_email_send_rate_limit') { w.sent = MX.now(); if (!lost) keepWait(w); }
+      if (r.ok) tries = 0; if ($('oops')) $('oops').textContent = r.ok ? 'A new code is on its way.' : MX.why(r); tick();
+    }, 'rs'], ['Cancel', () => {
+      if (!lost) { if (w.ticket) MX.rpc('ww_abandon', { p_email: w.email, p_ticket: w.ticket }); keepWait(null); pw = ''; }
+      go('login');
+    }]]);
+  const tick = () => { const b = $('rs'); if (!b) return clearInterval(timer); const n = Math.min(60, w.sent + 60 - MX.now()); b.disabled = n > 0; b.textContent = n > 0 ? `Send a new code in ${n}s` : 'Send a new code'; };
+  timer = setInterval(tick, 500); tick();
+}
+function fresh() {
+  screen('New Password', '', NEW, 'Save password', async () => {
+    const e = badPass(); if (e) return e;
+    const r = await MX.req('/auth/v1/user', { password: $('p1').value }, { token: session.access_token, method: 'PUT' });
+    if (!r.ok && r.code !== 'same_password') return MX.why(r);
+    await MX.req('/auth/v1/logout?scope=others', {}, { token: session.access_token });
+    return finish(session);
+  });
+}
+const show = () => MX.user ? location.replace('index.html') : wait ? code() : location.hash === '#register' ? register() : login();
+const go = h => location.hash === '#' + h ? show() : location.hash = h;
+addEventListener('hashchange', show); show();

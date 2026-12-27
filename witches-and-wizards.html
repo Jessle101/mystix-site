@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Witches and Wizards | Mystix</title>
+<meta name="description" content="Play Witches and Wizards in your browser and read player reviews.">
+<meta name="theme-color" content="#5a2f1a">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Main"><a class="logo" href="index.html">Mystix</a><a href="play.html" class="on" aria-current="page">Play</a><a href="download.html">Download</a><a href="contact.html">Contact</a><span id="acct"></span></nav>
+<main class="gp">
+<div class="top"><button id="full" aria-label="Full screen"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Full screen</span></button><h1>Witches and Wizards</h1></div>
+<div class="game" id="wrap">
+<button id="exit">Exit full screen</button>
+<div class="view" id="game" data-src="https://jessle101.github.io/witches-and-wizards/">
+<button class="start" id="start"><img src="witch.png" alt=""><img src="wizard.png" alt=""><span class="go">Play</span></button>
+</div>
+</div>
+
+<div class="duo">
+<section class="c rev" id="reviews">
+<h2>Reviews</h2>
+
+<!-- EXAMPLE review: shown only until the first real one is posted -->
+<div id="list">
+<article>
+<div class="by"><b>Placeholder</b><span class="stars" role="img" aria-label="5 out of 5 stars"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 1l3.2 7.3 7.8.8-5.900 5.200 1.700 7.700L12 18l-6.800 4 1.700-7.700L1 9.100l7.800-.8z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 1l3.2 7.3 7.8.8-5.900 5.200 1.700 7.700L12 18l-6.800 4 1.700-7.700L1 9.100l7.800-.8z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 1l3.2 7.3 7.8.8-5.900 5.200 1.700 7.700L12 18l-6.800 4 1.700-7.700L1 9.100l7.800-.8z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 1l3.2 7.3 7.8.8-5.900 5.200 1.700 7.700L12 18l-6.800 4 1.700-7.700L1 9.100l7.800-.8z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 1l3.2 7.3 7.8.8-5.900 5.200 1.700 7.700L12 18l-6.800 4 1.700-7.700L1 9.100l7.800-.8z"/></svg></span></div>
+<p>This is an example review. Real player reviews will appear here.</p>
+</article>
+</div>
+
+<form id="review">
+<h3>Write a review</h3>
+<p id="time" role="status"></p>
+<div class="bar"><i id="bar"></i></div>
+<fieldset id="fields" disabled>
+<legend>Your rating</legend>
+<div class="pick"><input type="radio" name="stars" id="s5" value="5" required><label for="s5" aria-label="5 stars"><svg aria-hidden="true" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M12 1l3.2 7.3 7.8.8-5.900 5.200 1.700 7.700L12 18l-6.800 4 1.700-7.700L1 9.100l7.800-.8z"/></svg></label><input type="radio" name="stars" id="s4" value="4" required><label for="s4" aria-label="4 stars"><svg aria-hidden="true" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M12 1l3.2 7.3 7.8.8-5.900 5.200 1.700 7.700L12 18l-6.800 4 1.700-7.700L1 9.100l7.800-.8z"/></svg></label><input type="radio" name="stars" id="s3" value="3" required><label for="s3" aria-label="3 stars"><svg aria-hidden="true" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M12 1l3.2 7.3 7.8.8-5.900 5.200 1.700 7.700L12 18l-6.800 4 1.700-7.700L1 9.100l7.800-.8z"/></svg></label><input type="radio" name="stars" id="s2" value="2" required><label for="s2" aria-label="2 stars"><svg aria-hidden="true" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M12 1l3.2 7.3 7.8.8-5.900 5.200 1.700 7.700L12 18l-6.800 4 1.700-7.700L1 9.100l7.800-.8z"/></svg></label><input type="radio" name="stars" id="s1" value="1" required><label for="s1" aria-label="1 star"><svg aria-hidden="true" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M12 1l3.2 7.3 7.8.8-5.900 5.200 1.700 7.700L12 18l-6.800 4 1.700-7.700L1 9.100l7.800-.8z"/></svg></label></div>
+<label for="r">Your review</label>
+<textarea id="r" name="review" required maxlength="1000"></textarea>
+</fieldset>
+<p class="note" id="said" role="status" hidden></p>
+<button class="go" id="post" disabled>Post review</button>
+</form>
+</section>
+<section class="c rev talk" aria-labelledby="ct">
+<h2 id="ct">Live chat</h2>
+<div id="log" role="log" aria-label="Chat messages" tabindex="0"></div>
+<p id="empty">Loading...</p>
+<p id="join"><a href="account.html?to=game#login">Log in</a> or <a href="account.html?to=game#register">register</a> to chat with other players. You also need 15 minutes in the game.</p>
+<form id="chat" hidden>
+<label for="line">Your message</label>
+<div class="row"><input id="line" maxlength="300" autocomplete="off" enterkeyhint="send"><button class="go" id="send">Send</button></div>
+<p class="note bad" id="told" role="status" hidden></p>
+</form>
+</section>
+</div>
+</main>
+<footer>Mystix Games</footer>
+<script src="account.js"></script>
+<script src="game.js"></script>
+<script src="chat.js"></script>
+</body>
+</html>
