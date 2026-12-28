@@ -69,6 +69,10 @@ const MX = (() => {
     email_address_invalid: 'That email address does not work. Check it for typos.', validation_failed: 'That email address does not work. Check it for typos.',
     user_banned: 'This account is blocked.', signup_disabled: 'New accounts are closed right now.' };
   const why = r => SAY[r.code] || (r.status === 429 ? SAY.over_request_rate_limit : 'Something went wrong. Please try again in a moment.');
+  // flairs: the coloured tags. The names here match flairs.sql
+  const FLAIRS = { new: 'New!', winner: 'Winner', p1: 'Prestige 1', p2: 'Prestige 2', p3: 'Prestige 3', collector: 'Collector', wild: 'Wild ASF!', dev: 'Mystix Developer' };
+  const tag = f => { if (!Object.hasOwn(FLAIRS, f || '')) return null; const s = document.createElement('span'); s.className = 'flair f-' + f; s.textContent = `[${FLAIRS[f]}]`; return s; };
+  const tags = s => String(s || '').split(' ').map(tag).filter(Boolean);
   const wear = pic => { keep({ ...user, pic }); draw(); };
-  return { req, rpc, token, enter, face, wear, why, now, get user() { return user; } };
+  return { req, rpc, token, enter, face, wear, FLAIRS, tag, tags, why, now, get user() { return user; } };
 })();

@@ -132,12 +132,34 @@ function fresh() {
 // your profile. Changing the email or password asks for the password you have now
 function profile(said = '') {
   clearInterval(timer);
-  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
+  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
   const f = MX.face(); f.classList.add('big'); box.prepend(f);
   box.querySelector('h1').textContent = MX.user.name; box.querySelector('.note').textContent = said; box.querySelector('.note').hidden = !said;
   for (const [t, go] of [['Change email', email], ['Change password', password]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = t; b.onclick = go; box.querySelector('.links').before(b); }
-  pictures();
+  pictures(); flairs();
   me().then(u => { if ($('mine')) $('mine').textContent = u.email || ''; });
+}
+// how to get each flair, shown for all of them. The rules themselves are in flairs.sql: change both
+const HOW = { dev: 'For the Mystix team only. It always shows, next to any other flair they pick.', new: 'Every new account has it for its first 14 days.', winner: 'Beat the final boss in round 9.',
+  p1: 'Beat the round 9 boss on Prestige 1 three times.', p2: 'Beat the round 9 boss on Prestige 2 three times.', p3: 'Beat the round 9 boss on Prestige 3 three times.',
+  collector: 'Unlock every troop, spell and building card in your Library.', wild: 'Find the Wild enchantment.' };
+// the flair drop-down. "No flair" can't be picked while New! is the only one
+async function flairs() {
+  const at = $('flair'), k = await MX.token(), r = k ? await MX.rpc('mx_my_flairs', {}, k) : null; if (!r?.ok || !r.d || !at.isConnected) return;
+  const { have, wear, pick } = r.d, h1 = box.querySelector('h1'), dev = have.includes('dev');
+  // the team always shows Mystix Developer, with their other choice beside it
+  const show = f => { h1.querySelectorAll('.flair').forEach(x => x.remove()); MX.tags(dev && f !== 'dev' ? 'dev ' + f : f).forEach(t => h1.append(' ', t)); };
+  const list = have.filter(f => MX.FLAIRS[f]).map(f => [f, MX.FLAIRS[f]]); if (have.join() !== 'new') list.push(['', 'No flair']);
+  at.replaceChildren(...list.map(([v, t]) => new Option(t, v))); let now = dev && (pick === '' || have.includes(pick)) ? pick : wear; at.value = now; show(now); $('fl').hidden = false;
+  box.querySelector('.how').replaceChildren(...Object.keys(MX.FLAIRS).map(f => {
+    const li = document.createElement('li'), p = document.createElement('span'); p.textContent = HOW[f];
+    if (have.includes(f)) { const b = document.createElement('b'); b.textContent = ' You have this.'; p.append(b); }
+    li.append(MX.tag(f), p); return li;
+  }));
+  at.onchange = async () => {
+    at.disabled = true; $('oops').textContent = ''; const v = at.value, k = await MX.token(), q = k ? await MX.rpc('mx_wear', { p_flair: v }, k) : { code: 'offline' };
+    at.disabled = false; if (q.ok && q.d === 'ok') show(now = v); else { at.value = now; $('oops').textContent = q.ok ? 'You don\'t have that flair any more.' : MX.why(q); }
+  };
 }
 // the picture picker: your letters, the 7 bosses, and an upload for @mystix.games accounts
 const PICS = ['Your initials', 'The Bone Warden', 'The Mimic', 'The Executioner', 'The Hydra', 'The Puppet King', 'The Court of Shades', 'Ken the Great'];

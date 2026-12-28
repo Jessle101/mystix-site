@@ -13,20 +13,20 @@
     const k = await MX.token(), r = k ? await MX.rpc('mx_flag', { p_id: id, p_what: what }, k) : { code: 'offline' };
     return !r.ok ? MX.why(r) : r.d === 'ok' ? '' : 'That message is gone.';
   }
-  // for @mystix.games accounts: ban the writer of a message for a while or for good, and lift it again
+  // for @mystix.games accounts: mute or ban the writer of a message, and lift it again
   function bans(m) {
     const s = document.createElement('span'), put = (...x) => s.replaceChildren(...x);
     const act = (text, go) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-label', `${text}: ${m.name}`); b.onclick = go; return b; };
-    const set = (text, hours) => act(text, async () => {
+    const set = (text, body, said) => act(text, async () => {
       s.querySelectorAll('button').forEach(b => b.disabled = true);
-      const k = await MX.token(), r = k ? await MX.rpc('mx_ban', { p_id: m.id, p_hours: hours }, k) : { code: 'offline' };
-      if (r.ok && r.d === 'ok') { clear(); tell(hours ? `${m.name} is banned from the chat${hours < 0 ? ' permanently' : ' for ' + text.toLowerCase()}.` : `${m.name} can write in the chat again.`); return pull(); }
+      const k = await MX.token(), r = k ? await MX.rpc('p_minutes' in body ? 'mx_mute' : 'mx_ban', { p_id: m.id, ...body }, k) : { code: 'offline' };
+      if (r.ok && r.d === 'ok') { clear(); tell(`${m.name} ${said}`); return pull(); }
       tell(!r.ok ? MX.why(r) : 'That did not work. The message may be gone.'); start();
     });
-    const start = () => {
-      if (!m.ban) return put(act('Ban', () => { put('Ban for:', set('1 hour', 1), set('1 day', 24), set('7 days', 168), set('Permanent', -1), act('Cancel', () => { start(); s.querySelector('button').focus(); })); s.querySelector('button').focus(); }));
-      put(m.ban === 'always' ? 'Banned permanently' : `Banned until ${when(m.ban)}`, set('Unban', 0));
-    };
+    const menu = (title, list) => act(title, () => { put(title + ' for:', ...list, act('Cancel', () => { start(); s.querySelector('button').focus(); })); s.querySelector('button').focus(); });
+    const mute = (t, n) => set(t, { p_minutes: n }, `is muted for ${t.toLowerCase()}.`), ban = (t, n) => set(t, { p_hours: n }, n < 0 ? 'is banned from the chat permanently.' : `is banned from the chat for ${t.toLowerCase()}.`), free = 'can write in the chat again.';
+    const start = () => m.ban ? put(m.ban === 'always' ? 'Banned permanently' : `Banned until ${when(m.ban)}`, set('Unban', { p_hours: 0 }, free))
+      : put(...(m.mute ? [`Muted until ${when(m.mute)}`, set('Unmute', { p_minutes: 0 }, free)] : [menu('Mute', [mute('5 minutes', 5), mute('15 minutes', 15), mute('1 hour', 60)])]), menu('Ban', [ban('1 hour', 1), ban('1 day', 24), ban('7 days', 168), ban('Permanent', -1)]));
     s.className = 'bans'; start(); return s;
   }
   const when = t => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -34,7 +34,7 @@
   function add(m) {
     const p = document.createElement('p'), n = document.createElement('b'), t = document.createElement('small');
     n.textContent = m.name; t.textContent = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); t.title = new Date(m.at).toLocaleString();
-    p.append(n, ' ', t);
+    p.dataset.at = m.at; p.append(n, ...MX.tags(m.flair).flatMap(f => [' ', f]), ' ', t);
     if (m.mine) p.className = 'me';
     else p.append(button('Report', m, 'report', b => { b.textContent = 'Reported'; }), button('Block', m, 'block', () => { clear(); tell(`You won't see messages from ${m.name} any more.`); pull(); }));
     if (admin && !m.mine && m.ban !== 'team') p.append(bans(m));
@@ -55,6 +55,7 @@
       while (log.children.length > 200) log.firstChild.remove();
       if (low) log.scrollTop = log.scrollHeight;
     }
+    while (log.firstChild && Date.now() - new Date(log.firstChild.dataset.at) > 432e5) log.firstChild.remove();   // 12 hours
     el('empty').hidden = !!log.children.length;
   }
   // what to show: a login link when logged out, the date of birth first, then the chat. Nothing under 18
@@ -85,7 +86,7 @@
     const k = await MX.token(), r = k ? await MX.rpc('mx_say', { p_game: GAME, p_body: text }, k) : { code: 'offline' };
     b.disabled = false;
     if (r.ok && r.d === 'ok') { box.value = ''; log.scrollTop = log.scrollHeight; await pull(); }
-    else tell(!r.ok ? MX.why(r) : r.d?.startsWith('until ') ? `You're banned from the chat until ${when(r.d.slice(6))}.` : SAY[r.d] || MX.why({}));
+    else tell(!r.ok ? MX.why(r) : r.d?.startsWith('muted ') ? `You're muted until ${when(r.d.slice(6))}.` : r.d?.startsWith('until ') ? `You're banned from the chat until ${when(r.d.slice(6))}.` : SAY[r.d] || MX.why({}));
     box.focus();
   });
   // dd/mm/yyyy, the same in every browser. The slashes come by themselves, and the date is repeated in words
