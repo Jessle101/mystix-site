@@ -33,7 +33,7 @@
   let admin = false;
   function add(m) {
     const p = document.createElement('p'), n = MX.who(m.name), t = document.createElement('small');
-    t.textContent = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); t.title = new Date(m.at).toLocaleString();
+    t.textContent = new Date(m.at).toDateString() === new Date().toDateString() ? new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : when(m.at); t.title = new Date(m.at).toLocaleString();
     p.dataset.at = m.at; p.append(n, ...MX.tags(m.flair).flatMap(f => [' ', f]), ' ', t);
     if (m.mine) p.className = 'me';
     else p.append(button('Report', m, 'report', b => { b.textContent = 'Reported'; }), button('Block', m, 'block', () => { clear(); tell(`You won't see messages from ${m.name} any more.`); pull(); }));
@@ -55,7 +55,7 @@
       while (log.children.length > 200) log.firstChild.remove();
       if (low) log.scrollTop = log.scrollHeight;
     }
-    while (log.firstChild && Date.now() - new Date(log.firstChild.dataset.at) > 432e5) log.firstChild.remove();   // 12 hours
+    while (log.firstChild && Date.now() - new Date(log.firstChild.dataset.at) > 24192e5) log.firstChild.remove();   // 28 days
     el('empty').hidden = !!log.children.length;
   }
   // what to show: a login link when logged out, the date of birth first, then the chat. Nothing under 18

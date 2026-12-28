@@ -132,13 +132,45 @@ function fresh() {
 // your profile. Changing the email or password asks for the password you have now
 function profile(said = '') {
   clearInterval(timer);
-  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><details id="bots" hidden><summary>Multiplayer bots</summary><label class="tick"><input id="bot" type="checkbox"> Let bots use my name, picture and flair</label><p class="tx small">When too few players are online, a bot may play under your name. This is on for every account until you turn it off.</p></details><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
+  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><details id="page" hidden><summary>Edit your public page</summary><form novalidate><div><label for="ab">Description</label><textarea id="ab" maxlength="300" rows="3"></textarea></div><fieldset><legend>Your 3 favourite enchantments</legend><div class="ench"></div></fieldset><fieldset id="st"><legend>Stats to show</legend><label class="tick"><input type="checkbox" id="auto"> Show my most impressive stats</label><div class="picks"></div></fieldset><p class="note" id="pn" role="status" hidden></p><button class="go">Save</button><a class="link" id="see" target="_blank" rel="noopener">See your public page</a></form></details><details id="bots" hidden><summary>Multiplayer bots</summary><label class="tick"><input id="bot" type="checkbox"> Let bots use my name, picture and flair</label><p class="tx small">When too few players are online, a bot may play under your name. This is on for every account until you turn it off.</p></details><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
   const f = MX.face(); f.classList.add('big'); box.prepend(f);
   box.querySelector('h1').textContent = MX.user.name; box.querySelector('.note').textContent = said; box.querySelector('.note').hidden = !said;
   for (const [t, go] of [['Change email', email], ['Change password', password]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = t; b.onclick = go; box.querySelector('.links').before(b); }
-  box.querySelector('.links').before($('bots'));
+  box.querySelector('.links').before($('bots')); page();
   pictures(); flairs(); bots();
   me().then(u => { if ($('mine')) $('mine').textContent = u.email || ''; });
+}
+// the game's enchantments: name and colour. The icons are in ench/, and the ids match pages.sql
+const ENCH = { evo: ['Evolved', '#c77bff'], lucky: ['Lucky', '#4fe06a'], rich: ['Rich', '#ffc93c'], free: ['Buy 1 Get 1 Free', '#ff7a5c'], drain: ['Mana Drain', '#46b4ff'], ethereal: ['Ethereal', '#b9c4ff'], hungry: ['Hungry', '#ff9a4d'],
+  mender: ['Mender', '#7df0b0'], glass: ['Glass', '#9fefff'], doubled: ['Doubled', '#ffd9a0'], wild: ['Wild', '#ff6fd8'], hero: ['Heroic', '#ffd45e'], cursed: ['Cursed', '#a95bff'], opener: ['Opener', '#f4ff7a'], wings: ['Flying', '#bfe6ff'],
+  inv: ['Indestructible', '#ffd45e'], locked: ['Locked', '#c3cad6'], stuck: ['Consistency', '#ff8cc4'], insured: ['Insurance', '#ff8b8b'], afraid: ['Afraid', '#b8a6ff'] };
+const orb = (k, tag = 'span') => { const o = document.createElement(tag), i = new Image; o.className = 'orb'; o.title = ENCH[k][0]; o.style.setProperty('--a', ENCH[k][1]); i.src = `ench/${k}.png`; i.alt = ENCH[k][0]; o.append(i); return o; };
+// the stats: which menu, name, and how to write the number
+const num = v => Math.floor(v).toLocaleString(), STAT = {
+  battles: ['Battles', 'Battles fought'], wins: ['Battles', 'Battles won'], winrate: ['Battles', 'Win rate', v => v + '%'], bosswins: ['Battles', 'Bosses beaten'], kills: ['Battles', 'Enemies beaten'], dealt: ['Battles', 'Damage dealt'], towers: ['Battles', 'Towers toppled'],
+  perfect: ['Battles', 'Flawless wins'], quickwins: ['Battles', 'Wins under par'], streak: ['Battles', 'Best win streak'], played: ['Battles', 'Cards played'],
+  ended: ['Runs', 'Runs finished'], best: ['Runs', 'Furthest', v => (v >= 9 ? `Prestige ${Math.floor(v / 9)}, ` : '') + `Round ${v % 9 + 1}`], open: ['Runs', 'Time in the game', v => `${Math.floor(v / 3600)}h ${Math.floor(v / 60) % 60}m`], chests: ['Runs', 'Chests opened'],
+  seen: ['Collection', 'Library discoveries'], cards: ['Collection', 'Cards from packs'], runes: ['Collection', 'Runes used'], grimoires: ['Collection', 'Grimoires used'], artifacts: ['Collection', 'Artifacts found'] };
+const amount = (k, v) => (STAT[k][2] || num)(v);
+// your public page: description, 3 enchantments and stats
+async function page() {
+  const at = $('page'), k = await MX.token(), r = k ? await MX.rpc('mx_my_page', {}, k) : null; if (!r?.ok || !r.d || !at.isConnected) return;
+  const d = r.d, auto = $('auto'), grid = at.querySelector('.ench'), picks = at.querySelector('.picks'), note = $('pn'), tell = (t, bad) => { note.textContent = t; note.hidden = !t; note.classList.toggle('bad', !!bad); };
+  let ench = d.ench; $('ab').value = d.about; $('see').href = 'account.html?player=' + encodeURIComponent(MX.user.name);
+  const mark = () => grid.querySelectorAll('button').forEach(b => { const on = ench.includes(b.value); b.setAttribute('aria-pressed', on); b.disabled = !on && ench.length > 2; });
+  grid.replaceChildren(...Object.keys(ENCH).map(e => { const b = orb(e, 'button'); b.type = 'button'; b.value = e; b.onclick = () => { ench = ench.includes(e) ? ench.filter(x => x !== e) : [...ench, e]; tell(''); mark(); }; return b; })); mark();
+  const have = d.have.filter(([k]) => STAT[k]), top = have.slice(0, 6).map(x => x[0]), on = d.stats || top;
+  picks.replaceChildren(...have.map(([k, v]) => { const l = document.createElement('label'), c = document.createElement('input'); l.className = 'tick'; c.type = 'checkbox'; c.value = k; c.checked = on.includes(k); l.append(c, ` ${STAT[k][1]}: ${amount(k, v)}`); return l; }));
+  if (!have.length) { picks.textContent = 'Your stats are added after your first finished run while logged in.'; auto.parentElement.hidden = true; }
+  const lock = () => picks.querySelectorAll('input').forEach(c => { c.disabled = auto.checked; if (auto.checked) c.checked = top.includes(c.value); });
+  auto.checked = !d.stats; auto.onchange = lock; lock(); at.hidden = false;
+  at.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); if (ench.length !== 3) return tell('Pick 3 enchantments.', 1);
+    const b = at.querySelector('.go'); b.disabled = true; tell(''); const stats = auto.checked ? null : [...picks.querySelectorAll('input:checked')].map(c => c.value);
+    const k = await MX.token(), q = k ? await MX.rpc('mx_set_page', { p_about: $('ab').value, p_ench: ench, p_stats: stats }, k) : { code: 'offline' };
+    if (!b.isConnected) return; b.disabled = false; const ok = q.ok && q.d === 'ok';
+    tell(ok ? 'Saved.' : !q.ok ? MX.why(q) : { rude: 'Your description has a blocked word in it.', three: 'Pick 3 enchantments.' }[q.d] || 'Keep your description under 300 characters.', !ok);
+  };
 }
 // whether multiplayer bots may play under this name
 async function bots() {
@@ -244,10 +276,22 @@ addEventListener('mx-account', () => { if (!MX.user && location.hash === '#profi
 const SEEN = new URLSearchParams(location.search).get('player');
 async function player() {
   box.innerHTML = '<h1></h1><p class="tx" role="status">One moment...</p>'; const h1 = box.querySelector('h1'), p = box.querySelector('p'); h1.textContent = SEEN;
-  const r = await MX.rpc('mx_player', { p_name: SEEN });
+  const k = MX.user ? await MX.token() : null, r = await MX.rpc('mx_page', { p_name: SEEN }, k || undefined);
   if (!r.ok || !r.d) { p.textContent = r.ok ? 'There is no player with this name.' : MX.why(r); return; }
   const f = MX.face(r.d.pic, r.d.name); f.classList.add('big'); box.prepend(f); h1.textContent = r.d.name; document.title = r.d.name + ' - Mystix.games';
   MX.tags(r.d.flair).forEach(t => h1.append(' ', t)); p.remove();
+  const d = r.d, add = (tag, text, cls) => { const x = document.createElement(tag); if (text) x.textContent = text; if (cls) x.className = cls; box.append(x); return x; };
+  if (d.about) add('p', d.about, 'about');
+  add('div', '', 'orbs').append(...d.ench.filter(e => ENCH[e]).map(e => orb(e)));
+  add('h2', 'Recent activity'); const acts = [...d.reviews.map(x => ({ ...x, head: `Reviewed Witches and Wizards: ${x.stars} out of 5 stars` })), ...(d.chat || []).map(x => ({ ...x, head: 'Said in the live chat' }))].sort((a, b) => new Date(b.at) - new Date(a.at));
+  if (acts.length) add('ul', '', 'acts').append(...acts.map(x => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('small'), t = document.createElement('p'); b.textContent = x.head; s.textContent = new Date(x.at).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }); t.textContent = x.body; li.append(b, ' ', s, t); return li; }));
+  else add('p', 'Nothing recent.');
+  if (!d.chat) add('p', 'Live chat comments only show to logged-in players of 18 or over.', 'small');
+  add('h2', 'Stats'); const st = d.stats.filter(([k]) => STAT[k]); if (!st.length) add('p', 'No stats yet.');
+  for (const g of new Set(st.map(([k]) => STAT[k][0]))) {
+    const m = add('details'), s = document.createElement('summary'), l = document.createElement('dl'); s.textContent = g; m.append(s, l);
+    for (const [k, v] of st) if (STAT[k][0] === g) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = STAT[k][1]; b.textContent = amount(k, v); l.append(a, b); }
+  }
 }
 const show = () => SEEN ? player() : MX.user ? profile() : wait ? code() : location.hash === '#register' ? register() : login();
 const go = h => location.hash === '#' + h ? show() : location.hash = h;
