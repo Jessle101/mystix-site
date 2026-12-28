@@ -41,16 +41,17 @@ async function finish(s) {
   location.href = back === 'game' ? 'witches-and-wizards.html#reviews' : back === 'download' ? 'download.html' : 'index.html';
 }
 
+const NAME = { ok: 'Valid username', bad: 'Invalid username', taken: 'Sorry, this username has already been taken' };
 function register() {
   screen('Register', 'One account for Mystix and Witches and Wizards. If you already have one in the game, log in with it.',
-    field('nm', 'Username', 'text', 'autocomplete="username" maxlength="15"', '3 to 15 characters: letters, numbers and one space') + EMAIL + NEW, 'Create account', async () => {
+    field('nm', 'Username', 'text', 'autocomplete="username" maxlength="15"', '3 to 15 characters: letters, numbers and one space').replace('</div>', '<p id="named" role="status"></p></div>') + EMAIL + NEW, 'Create account', async () => {
       const n = $('nm').value.normalize('NFC').trim(), m = mail();
-      if (n.length < 3) return 'Choose a username with at least 3 characters.';
+      if (n.length < 3) return NAME.bad;
       if (!m) return 'Enter your full email address.';
       const e = badPass([n.toLowerCase(), m, m.split('@')[0]]); if (e) return e;
       const p = $('p1').value, q = await MX.rpc('ww_name_state', { p_name: n, p_email: m });
       if (!q.ok) return MX.why(q);
-      if (q.d !== 'ok') return q.d === 'taken' ? 'Someone already has that username. Try another one.' : 'That username is not allowed. Use letters, numbers and at most one space.';
+      if (q.d !== 'ok') return NAME[q.d] || NAME.bad;
       const ticket = [...crypto.getRandomValues(new Uint8Array(20))].map(x => x.toString(16).padStart(2, '0')).join('');
       const r = await MX.req('/auth/v1/signup', { email: m, password: p, data: { username: n, ticket } });
       if (['user_already_exists', 'email_exists'].includes(r.code) || r.ok && r.d?.identities?.length === 0) return 'This email already has an account. Log in instead.';
@@ -59,6 +60,14 @@ function register() {
       if (r.d?.access_token) return finish(r.d);
       code();
     }, [['I already have an account', () => go('login')]]);
+  // says while typing whether the username can be used, a moment after the last key
+  const nm = $('nm'), out = $('named'); let late = 0;
+  nm.addEventListener('input', () => {
+    clearTimeout(late); const n = nm.value.normalize('NFC').trim(), tell = t => { out.textContent = NAME[t] || ''; out.className = t === 'ok' ? 'good' : 'bad'; };
+    if (!n) return tell('');
+    if (n.length < 3) return tell('bad');
+    tell(''); late = setTimeout(async () => { if (!nm.isConnected) return; const q = await MX.rpc('ww_name_state', { p_name: n, p_email: mail() }); if (nm.isConnected && nm.value.normalize('NFC').trim() === n) tell(q.ok ? q.d : ''); }, 400);
+  });
 }
 function login() {
   screen('Log In', 'Use your Witches and Wizards account.', EMAIL + field('p1', 'Password', 'password', 'autocomplete="current-password" maxlength="72"') + '<label class="tick"><input id="stay" type="checkbox"> Keep me signed in for the next 7 days</label>', 'Log in', async () => {
@@ -123,11 +132,37 @@ function fresh() {
 // your profile. Changing the email or password asks for the password you have now
 function profile(said = '') {
   clearInterval(timer);
-  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><div class="links"></div>';
+  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
   const f = MX.face(); f.classList.add('big'); box.prepend(f);
   box.querySelector('h1').textContent = MX.user.name; box.querySelector('.note').textContent = said; box.querySelector('.note').hidden = !said;
   for (const [t, go] of [['Change email', email], ['Change password', password]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = t; b.onclick = go; box.querySelector('.links').before(b); }
+  pictures();
   me().then(u => { if ($('mine')) $('mine').textContent = u.email || ''; });
+}
+// the picture picker: your letters, the 7 bosses, and an upload for @mystix.games accounts
+const PICS = ['Your initials', 'The Bone Warden', 'The Mimic', 'The Executioner', 'The Hydra', 'The Puppet King', 'The Court of Shades', 'Ken the Great'];
+function pictures() {
+  const row = box.querySelector('.pics'), pick = async v => {
+    row.querySelectorAll('button').forEach(b => b.disabled = true); $('oops').textContent = '';
+    const k = await MX.token(), r = k ? await MX.rpc('mx_picture', { p_pic: v }, k) : { code: 'offline' };
+    if (!MX.user || !row.isConnected) return;
+    const good = r.ok && r.d === 'ok'; if (good) { MX.wear(v); const f = MX.face(); f.classList.add('big'); box.querySelector('.big').replaceWith(f); }
+    pictures(); if (!good) $('oops').textContent = r.ok ? 'That picture can\'t be used.' : MX.why(r);
+  };
+  row.replaceChildren(...PICS.map((t, i) => {
+    const v = i ? String(i) : '', b = document.createElement('button'); b.type = 'button'; b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', (MX.user.pic || '') === v);
+    b.append(MX.face(v)); b.onclick = () => pick(v); return b;
+  }));
+  if (!MX.user.team) return;
+  const l = document.createElement('label'), f = document.createElement('input'); l.className = 'up'; l.textContent = 'Upload your own'; f.type = 'file'; f.id = 'file'; f.accept = 'image/png,image/jpeg,image/webp'; l.append(f); row.append(l);
+  // cut to a square and made small here, so only a tiny picture is sent
+  f.onchange = async () => {
+    try {
+      const m = await createImageBitmap(f.files[0]), n = Math.min(m.width, m.height), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 192;
+      x.fillStyle = '#fffdf5'; x.fillRect(0, 0, 192, 192); x.imageSmoothingQuality = 'high'; x.drawImage(m, (m.width - n) / 2, (m.height - n) / 2, n, n, 0, 0, 192, 192);
+      await pick(c.toDataURL('image/jpeg', .85));
+    } catch { $('oops').textContent = 'That file could not be opened. Use a PNG, JPG or WebP picture.'; f.value = ''; }
+  };
 }
 async function me() { const k = await MX.token(), r = k ? await MX.req('/auth/v1/user', null, { token: k, method: 'GET' }) : null; return r?.ok ? r.d : {}; }
 const NOW = field('p0', 'Current password', 'password', 'autocomplete="current-password" maxlength="72"');

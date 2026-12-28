@@ -36,10 +36,12 @@ const MX = (() => {
   const grab = d => ({ at: d.access_token, rt: d.refresh_token, exp: now() + (d.expires_in || 3600) });
   const rpc = (f, b, token) => req('/rest/v1/rpc/' + f, b, { token });
 
-  // the round icon: the first letters of a name with two words, otherwise its first two letters
-  function face() {
+  // the round icon. pic: 1 to 7 is a boss, data: is an uploaded one, empty means letters: the first letters of a name with two words, otherwise its first two letters
+  function face(pic = user.pic) {
     const i = document.createElement('span'), w = user.name.trim().split(/\s+/).map(x => [...x]);
-    i.className = 'face'; i.setAttribute('aria-hidden', 'true'); i.textContent = (w[1] ? w[0][0] + w[1][0] : w[0].slice(0, 2).join('')).toUpperCase(); return i;
+    i.className = 'face'; i.setAttribute('aria-hidden', 'true');
+    if (/^([1-7]$|data:image\/)/.test(pic || '')) { const m = new Image; m.alt = ''; m.src = pic.length > 1 ? pic : `pics/${pic}.png`; i.append(m); return i; }
+    i.textContent = (w[1] ? w[0][0] + w[1][0] : w[0].slice(0, 2).join('')).toUpperCase(); return i;
   }
   // the buttons at the top of every page
   function draw() {
@@ -52,7 +54,7 @@ const MX = (() => {
   async function enter(s, until = 0) {
     const r = await rpc('mx_me', { p_game: 'witches-and-wizards' }, s.access_token);
     if (!r.ok || !r.d) return false;
-    keep({ name: r.d.name, until, ...grab(s) }); draw(); return true;
+    keep({ name: r.d.name, pic: r.d.pic, team: r.d.team, until, ...grab(s) }); draw(); return true;
   }
   async function leave() {
     const t = user?.at; keep(null); draw(); dispatchEvent(new Event('mx-account'));
@@ -67,5 +69,6 @@ const MX = (() => {
     email_address_invalid: 'That email address does not work. Check it for typos.', validation_failed: 'That email address does not work. Check it for typos.',
     user_banned: 'This account is blocked.', signup_disabled: 'New accounts are closed right now.' };
   const why = r => SAY[r.code] || (r.status === 429 ? SAY.over_request_rate_limit : 'Something went wrong. Please try again in a moment.');
-  return { req, rpc, token, enter, face, why, now, get user() { return user; } };
+  const wear = pic => { keep({ ...user, pic }); draw(); };
+  return { req, rpc, token, enter, face, wear, why, now, get user() { return user; } };
 })();
