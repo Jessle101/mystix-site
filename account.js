@@ -3,14 +3,16 @@
 const MX = (() => {
   const URL_ = 'https://swqddtrgnvhjjuehucfh.supabase.co', KEY = 'sb_publishable_HVFoKe3kvL4MPWFCxslU6Q_RAn8czWN';
   const STORE = 'mystix-account', now = () => Date.now() / 1000 | 0;
-  const read = () => { try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; } };
-  const keep = u => { try { u ? localStorage.setItem(STORE, JSON.stringify(u)) : localStorage.removeItem(STORE); } catch {} user = u; };
+  // a login ends after 7 days when "keep me signed in" was ticked, otherwise when the browser closes: then this cookie is gone
+  const OPEN = STORE + '-open=1', live = u => !!u && (u.until ? u.until > now() : document.cookie.includes(OPEN));
+  const read = () => { try { const u = JSON.parse(localStorage.getItem(STORE)); if (live(u)) return u; if (u) localStorage.removeItem(STORE); } catch {} return null; };
+  const keep = u => { if (u && !u.until) document.cookie = OPEN + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); try { u ? localStorage.setItem(STORE, JSON.stringify(u)) : localStorage.removeItem(STORE); } catch {} user = u; };
   let user = read(), renewing = null;
 
   async function req(path, body, { token, method = 'POST' } = {}) {
     const c = new AbortController, t = setTimeout(() => c.abort(), 15000);
     try {
-      const r = await fetch(URL_ + path, { method, signal: c.signal, body: JSON.stringify(body || {}),
+      const r = await fetch(URL_ + path, { method, signal: c.signal, body: method === 'GET' ? undefined : JSON.stringify(body || {}),
         headers: { apikey: KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) } });
       let d = null; try { d = JSON.parse(await r.text()); } catch {}
       return { ok: r.ok, status: r.status, d, code: d?.error_code || d?.code || '' };
@@ -26,6 +28,7 @@ const MX = (() => {
     return null;
   }
   function token() {
+    if (user && !live(user)) { keep(null); draw(); dispatchEvent(new Event('mx-account')); }
     if (user && user.exp - 60 > now()) return user.at;
     if (!user) return null;
     return renewing ||= (navigator.locks ? navigator.locks.request(STORE, renew) : renew()).finally(() => renewing = null);
@@ -33,18 +36,23 @@ const MX = (() => {
   const grab = d => ({ at: d.access_token, rt: d.refresh_token, exp: now() + (d.expires_in || 3600) });
   const rpc = (f, b, token) => req('/rest/v1/rpc/' + f, b, { token });
 
+  // the round icon: the first letters of a name with two words, otherwise its first two letters
+  function face() {
+    const i = document.createElement('span'), w = user.name.trim().split(/\s+/).map(x => [...x]);
+    i.className = 'face'; i.setAttribute('aria-hidden', 'true'); i.textContent = (w[1] ? w[0][0] + w[1][0] : w[0].slice(0, 2).join('')).toUpperCase(); return i;
+  }
   // the buttons at the top of every page
   function draw() {
     const box = document.getElementById('acct'); if (!box) return;
     const link = (t, h) => { const a = document.createElement('a'); a.textContent = t; a.href = 'account.html#' + h; return a; };
     if (!user) return box.replaceChildren(link('Register', 'register'), link('Log In', 'login'));
-    const n = document.createElement('b'), b = document.createElement('button');
-    n.textContent = user.name; b.textContent = 'Log Out'; b.onclick = leave; box.replaceChildren(n, b);
+    const n = link('', 'profile'), b = document.createElement('button');
+    n.className = 'me'; n.title = 'Your profile'; n.setAttribute('aria-label', `Your profile, ${user.name}`); n.append(face()); b.textContent = 'Log Out'; b.onclick = leave; box.replaceChildren(n, b);
   }
-  async function enter(s) {
+  async function enter(s, until = 0) {
     const r = await rpc('mx_me', { p_game: 'witches-and-wizards' }, s.access_token);
     if (!r.ok || !r.d) return false;
-    keep({ name: r.d.name, ...grab(s) }); draw(); return true;
+    keep({ name: r.d.name, until, ...grab(s) }); draw(); return true;
   }
   async function leave() {
     const t = user?.at; keep(null); draw(); dispatchEvent(new Event('mx-account'));
@@ -53,11 +61,11 @@ const MX = (() => {
   addEventListener('storage', e => { if (e.key === STORE || e.key === null) { user = read(); draw(); dispatchEvent(new Event('mx-account')); } });
   draw();
 
-  const SAY = { offline: 'No connection. Check your internet and try again.', invalid_credentials: 'Wrong email or password.', otp_expired: 'That code is wrong or too old. Check it, or send a new one.',
+  const SAY = { same_password: 'That is already your password.', email_exists: 'Another account already uses that email.', offline: 'No connection. Check your internet and try again.', invalid_credentials: 'Wrong email or password.', otp_expired: 'That code is wrong or too old. Check it, or send a new one.',
     over_email_send_rate_limit: 'An email was just sent. Wait a minute, then try again.', over_request_rate_limit: 'Too many tries. Wait a few minutes, then try again.',
     weak_password: 'That password is not strong enough. Use 8 characters or more, with a small letter, a capital letter, a number and a symbol.',
     email_address_invalid: 'That email address does not work. Check it for typos.', validation_failed: 'That email address does not work. Check it for typos.',
     user_banned: 'This account is blocked.', signup_disabled: 'New accounts are closed right now.' };
   const why = r => SAY[r.code] || (r.status === 429 ? SAY.over_request_rate_limit : 'Something went wrong. Please try again in a moment.');
-  return { req, rpc, token, enter, why, now, get user() { return user; } };
+  return { req, rpc, token, enter, face, why, now, get user() { return user; } };
 })();

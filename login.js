@@ -1,6 +1,6 @@
 // The Register, Log In, code and new password screens. The rules match the ones in the game.
 const WAIT = 'mystix-signup', box = document.getElementById('card'), $ = id => document.getElementById(id);
-let pw = '', session = null, wait = null, timer = 0;
+let pw = '', stay = false, session = null, wait = null, timer = 0;
 try { wait = JSON.parse(localStorage.getItem(WAIT)); } catch {}
 const keepWait = w => { wait = w; try { w ? localStorage.setItem(WAIT, JSON.stringify(w)) : localStorage.removeItem(WAIT); } catch {} };
 const field = (id, label, type, more = '', hint = '') => `<div><label for="${id}">${label}</label><input id="${id}" type="${type}" ${more} autocapitalize="none" spellcheck="false" aria-describedby="${id}_h">${hint ? `<small id="${id}_h">${hint}</small>` : ''}</div>`;
@@ -34,8 +34,9 @@ function badPass(not = []) {
   if (p !== $('p2').value) return 'The two passwords are not the same.';
 }
 async function finish(s) {
-  if (!await MX.enter(s)) return MX.why({});
+  if (!await MX.enter(s, stay ? MX.now() + 7 * 86400 : 0)) return MX.why({});
   pw = ''; session = null; keepWait(null);
+  if (location.hash === '#profile') return void show();
   const back = new URLSearchParams(location.search).get('to');
   location.href = back === 'game' ? 'witches-and-wizards.html#reviews' : back === 'download' ? 'download.html' : 'index.html';
 }
@@ -60,7 +61,8 @@ function register() {
     }, [['I already have an account', () => go('login')]]);
 }
 function login() {
-  screen('Log In', 'Use your Witches and Wizards account.', EMAIL + field('p1', 'Password', 'password', 'autocomplete="current-password" maxlength="72"'), 'Log in', async () => {
+  screen('Log In', 'Use your Witches and Wizards account.', EMAIL + field('p1', 'Password', 'password', 'autocomplete="current-password" maxlength="72"') + '<label class="tick"><input id="stay" type="checkbox"> Keep me signed in for the next 7 days</label>', 'Log in', async () => {
+    stay = $('stay').checked;
     const m = mail(), p = $('p1').value;
     if (!m || !p) return 'Enter your email and password.';
     const r = await MX.req('/auth/v1/token?grant_type=password', { email: m, password: p });
@@ -117,6 +119,60 @@ function fresh() {
     return finish(session);
   });
 }
-const show = () => MX.user ? location.replace('index.html') : wait ? code() : location.hash === '#register' ? register() : login();
+
+// your profile. Changing the email or password asks for the password you have now
+function profile(said = '') {
+  clearInterval(timer);
+  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><div class="links"></div>';
+  const f = MX.face(); f.classList.add('big'); box.prepend(f);
+  box.querySelector('h1').textContent = MX.user.name; box.querySelector('.note').textContent = said; box.querySelector('.note').hidden = !said;
+  for (const [t, go] of [['Change email', email], ['Change password', password]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = t; b.onclick = go; box.querySelector('.links').before(b); }
+  me().then(u => { if ($('mine')) $('mine').textContent = u.email || ''; });
+}
+async function me() { const k = await MX.token(), r = k ? await MX.req('/auth/v1/user', null, { token: k, method: 'GET' }) : null; return r?.ok ? r.d : {}; }
+const NOW = field('p0', 'Current password', 'password', 'autocomplete="current-password" maxlength="72"');
+// checks the password by logging in with it. The new login takes the place of the old one. Returns a message when it is wrong
+async function prove() {
+  const p = $('p0').value; if (!p) return 'Enter your current password.';
+  const u = await me(); if (!u.email) return MX.user ? MX.why({ code: 'offline' }) : 'You have been logged out. Please log in again.';
+  const r = await MX.req('/auth/v1/token?grant_type=password', { email: u.email, password: p });
+  if (!r.ok) return r.code === 'invalid_credentials' ? 'That is not your current password.' : MX.why(r);
+  const old = await MX.token(); if (!await MX.enter(r.d, MX.user.until)) return MX.why({});
+  if (old) MX.req('/auth/v1/logout?scope=local', {}, { token: old });
+  session = r.d; session.email = u.email;
+}
+function password() {
+  screen('Change Password', 'Your other devices, and the game, will ask you to log in again.', NOW + NEW.replace('>Password<', '>New password<').replace('>Confirm password<', '>Confirm new password<'), 'Save password', async () => {
+    const e = badPass([MX.user.name.toLowerCase()]) || await prove(); if (e) return e;
+    const r = await MX.req('/auth/v1/user', { password: $('p1').value }, { token: session.access_token, method: 'PUT' });
+    if (!r.ok) return MX.why(r);
+    await MX.req('/auth/v1/logout?scope=others', {}, { token: session.access_token }); profile('Your password is changed.');
+  }, [['Back', () => profile()]]);
+}
+function email() {
+  screen('Change Email', '', EMAIL.replace('>Email<', '>New email<') + NOW, 'Continue', async () => {
+    const m = mail(); if (!m) return 'Enter your full new email address.';
+    const e = await prove(); if (e) return e;
+    if (m === session.email) return 'That is already your email.';
+    const r = await MX.req('/auth/v1/user', { email: m }, { token: session.access_token, method: 'PUT' });
+    if (!r.ok) return r.status === 500 ? 'The code could not be sent. Please try again in a moment.' : MX.why(r);
+    moved(m, m, session.email);
+  }, [['Back', () => profile()]]);
+}
+// the code from the new address, then the one from the old address if the server asks for both
+function moved(m, at, old) {
+  let tries = 0;
+  screen('Check Your Email', `We sent a 6-digit code to ${at}. Look in your spam folder too. Your email stays the same until you enter it.`, field('cd', '6-digit code', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6"'), 'Verify', async () => {
+    const c = $('cd').value.replace(/\D/g, ''); if (c.length !== 6) return 'The code has 6 numbers.';
+    if (tries >= 5) return 'Too many wrong codes. Press Cancel and start again.';
+    const r = await MX.req('/auth/v1/verify', { type: 'email_change', email: at, token: c });
+    if (!r.ok) { if (r.status) tries++; return MX.why(r); }
+    if (!r.d?.access_token) return at === old ? MX.why({}) : void moved(m, old, old);
+    if (!await MX.enter(r.d, MX.user?.until)) return MX.why({});
+    profile(`Your email is now ${m}. Use it to log in here and in the game.`);
+  }, [['Cancel', () => profile()]]);
+}
+addEventListener('mx-account', () => { if (!MX.user && location.hash === '#profile') show(); });
+const show = () => MX.user ? profile() : wait ? code() : location.hash === '#register' ? register() : login();
 const go = h => location.hash === '#' + h ? show() : location.hash = h;
 addEventListener('hashchange', show); show();
