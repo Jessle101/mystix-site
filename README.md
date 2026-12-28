@@ -19,7 +19,7 @@ The next version is on the branch `v1.30`. `main` is the live website, so nothin
 2. Open a pull request into `v1.30`, not into `main`. Please don't push to `v1.30` or force-push.
 3. This repository is public: no keys, passwords, email addresses or private notes.
 
-`.github/server/` holds the database rules (SQL). **Don't run them on the live database:** they are applied once, with the release. New in v1.30: `ranks.sql` (medals), and 5 more flairs and pictures in `flairs.sql`. The order is flairs, cards, bots, pages, ranks. The rules for the admin check and reviews (`reviews.sql`) and for the live chat (`chat.sql`) are not in this repository, and the others need them.
+`.github/server/` holds the database rules (SQL). **Don't run them on the live database:** they are applied once, with the release. New in v1.30: `ranks.sql` (medals), `mx_bots` in `bots.sql` (several bots for one lobby), and 5 more flairs and pictures in `flairs.sql`. The order is flairs, cards, bots, pages, ranks. The rules for the admin check and reviews (`reviews.sql`) and for the live chat (`chat.sql`) are not in this repository, and the others need them.
 
 The scripts in `.github/tools/` make the achievement list, icons and pictures from the game's files. Their paths fit our project folder, so adjust them before running.
 
