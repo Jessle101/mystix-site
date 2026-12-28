@@ -36,11 +36,11 @@ const MX = (() => {
   const grab = d => ({ at: d.access_token, rt: d.refresh_token, exp: now() + (d.expires_in || 3600) });
   const rpc = (f, b, token) => req('/rest/v1/rpc/' + f, b, { token });
 
-  // the round icon. pic: 1 to 7 is a boss, data: is an uploaded one, empty means letters: the first letters of a name with two words, otherwise its first two letters
+  // the round icon. pic: 1 to 7 is a boss, a word is one from an achievement, data: is an uploaded one, empty means letters: the first letters of a name with two words, otherwise its first two letters
   function face(pic = user.pic, name = user?.name) {
     const i = document.createElement('span'), w = name.trim().split(/\s+/).map(x => [...x]);
     i.className = 'face'; i.setAttribute('aria-hidden', 'true');
-    if (/^([1-7]$|data:image\/)/.test(pic || '')) { const m = new Image; m.alt = ''; m.src = pic.length > 1 ? pic : `pics/${pic}.png`; i.append(m); return i; }
+    if (/^([1-7]$|[a-z]{4,24}$|data:image\/)/.test(pic || '')) { const m = new Image; m.alt = ''; m.src = pic.startsWith('data:') ? pic : `pics/${pic}.png`; i.append(m); return i; }
     i.textContent = (w[1] ? w[0][0] + w[1][0] : w[0].slice(0, 2).join('')).toUpperCase(); return i;
   }
   // the buttons at the top of every page
@@ -62,6 +62,20 @@ const MX = (() => {
   }
   addEventListener('storage', e => { if (e.key === STORE || e.key === null) { user = read(); draw(); dispatchEvent(new Event('mx-account')); } });
   draw();
+  // the player search in the top bar of every page
+  function search() {
+    const acct = document.getElementById('acct'); if (!acct) return;
+    const f = document.createElement('form'), i = document.createElement('input'), out = document.createElement('div'); let late = 0, last = '';
+    f.id = 'find'; f.setAttribute('role', 'search'); i.type = 'search'; i.placeholder = 'Find a player'; i.maxLength = 30; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Find a player'); out.hidden = true; out.setAttribute('role', 'status'); f.append(i, out); acct.before(f);
+    const look = async () => {
+      const t = i.value.trim(); last = t; if (t.length < 2) { out.hidden = true; return; }
+      const r = await rpc('mx_find', { p_text: t }); if (last !== t) return;
+      out.replaceChildren(...(r.ok && r.d.length ? r.d.map(p => { const a = document.createElement('a'); a.href = 'account.html?player=' + encodeURIComponent(p.name); a.append(face(p.pic, p.name), p.name); return a; }) : [r.ok ? 'No player found.' : why(r)])); out.hidden = false;
+    };
+    i.addEventListener('input', () => { clearTimeout(late); late = setTimeout(look, 300); });
+    f.addEventListener('submit', async e => { e.preventDefault(); clearTimeout(late); await look(); const a = [...out.querySelectorAll('a')]; (a.find(x => x.lastChild.textContent.toLowerCase() === last.toLowerCase()) || (a.length === 1 && a[0]))?.click?.(); });
+    addEventListener('click', e => { if (!f.contains(e.target)) out.hidden = true; }); f.addEventListener('keydown', e => { if (e.key === 'Escape') out.hidden = true; }); i.addEventListener('focus', () => { if (out.childNodes.length && i.value.trim().length > 1) out.hidden = false; });
+  }
 
   const SAY = { same_password: 'That is already your password.', email_exists: 'Another account already uses that email.', offline: 'No connection. Check your internet and try again.', invalid_credentials: 'Wrong email or password.', otp_expired: 'That code is wrong or too old. Check it, or send a new one.',
     over_email_send_rate_limit: 'An email was just sent. Wait a minute, then try again.', over_request_rate_limit: 'Too many tries. Wait a few minutes, then try again.',
@@ -70,11 +84,12 @@ const MX = (() => {
     user_banned: 'This account is blocked.', signup_disabled: 'New accounts are closed right now.' };
   const why = r => SAY[r.code] || (r.status === 429 ? SAY.over_request_rate_limit : 'Something went wrong. Please try again in a moment.');
   // flairs: the coloured tags. The names here match flairs.sql
-  const FLAIRS = { new: 'New!', winner: 'Winner', p1: 'Prestige 1', p2: 'Prestige 2', p3: 'Prestige 3', collector: 'Collector', wild: 'Wild ASF!', dev: 'Mystix Developer' };
+  const FLAIRS = { new: 'New!', winner: 'Winner', p1: 'Prestige 1', p2: 'Prestige 2', p3: 'Prestige 3', collector: 'Collector', wild: 'Wild ASF!', stargazer: "Stargazer", intothevoid: "Voidwalker", unstoppable: "Unstoppable", bossofbosses: "Boss of Bosses", extrememeasures: "Extreme", jackofalltrades: "Jack of All", masterstrategist: "Master Strategist", abovedog: "Abovedog", whosthefinalboss: "Final Boss", enlightened: "Enlightened", top1: '#1 🏆', top2: '#2 🥈', top3: '#3 🥉', dev: 'Mystix Developer' };
   const tag = f => { if (!Object.hasOwn(FLAIRS, f || '')) return null; const s = document.createElement('span'); s.className = 'flair f-' + f; s.textContent = `[${FLAIRS[f]}]`; return s; };
   const tags = s => String(s || '').split(' ').map(tag).filter(Boolean);
   // a player's name that opens their profile in a new tab
   const who = name => { const b = document.createElement('b'), a = document.createElement('a'); a.className = 'who'; a.textContent = name; a.href = 'account.html?player=' + encodeURIComponent(name); a.target = '_blank'; a.rel = 'noopener'; a.title = `See ${name}'s profile`; b.append(a); return b; };
   const wear = pic => { keep({ ...user, pic }); draw(); };
+  search();
   return { req, rpc, token, enter, face, wear, FLAIRS, tag, tags, who, why, now, get user() { return user; } };
 })();

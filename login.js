@@ -132,7 +132,7 @@ function fresh() {
 // your profile. Changing the email or password asks for the password you have now
 function profile(said = '') {
   clearInterval(timer);
-  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><details id="page" hidden><summary>Edit your public page</summary><form novalidate><div><label for="ab">Description</label><textarea id="ab" maxlength="300" rows="3"></textarea></div><fieldset><legend>Your 3 favourite enchantments</legend><div class="ench"></div></fieldset><fieldset id="st"><legend>Stats to show</legend><label class="tick"><input type="checkbox" id="auto"> Show my most impressive stats</label><div class="picks"></div></fieldset><p class="note" id="pn" role="status" hidden></p><button class="go">Save</button><a class="link" id="see" target="_blank" rel="noopener">See your public page</a></form></details><details id="bots" hidden><summary>Multiplayer bots</summary><label class="tick"><input id="bot" type="checkbox"> Let bots use my name, picture and flair</label><p class="tx small">When too few players are online, a bot may play under your name. This is on for every account until you turn it off.</p></details><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
+  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><details id="page" hidden><summary>Edit your public page</summary><form novalidate><div><label for="ab">Description</label><textarea id="ab" maxlength="300" rows="3"></textarea></div><fieldset><legend>Your 3 favourite enchantments</legend><div class="ench"></div></fieldset><fieldset id="st"><legend>Stats to show</legend><label class="tick"><input type="checkbox" id="auto"> Show my most impressive stats</label><div class="picks"></div></fieldset><p class="note" id="pn" role="status" hidden></p><button class="go">Save</button><a class="link" id="see" target="_blank" rel="noopener">See your public page</a></form></details><details id="bots" hidden><summary>Other</summary><h3>Achievements</h3><label class="tick"><input id="aa" type="checkbox"> <span>Automatically Show Recent Achievements: <b id="aon">OFF</b></span></label><p class="tx small" id="at"></p><div class="picks" id="ap"></div><h3>Multiplayer bots</h3><label class="tick"><input id="bot" type="checkbox"> Let bots use my name, picture and flair</label><p class="tx small">When too few players are online, a bot may play under your name. This is on for every account until you turn it off.</p></details><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
   const f = MX.face(); f.classList.add('big'); box.prepend(f);
   box.querySelector('h1').textContent = MX.user.name; box.querySelector('.note').textContent = said; box.querySelector('.note').hidden = !said;
   for (const [t, go] of [['Change email', email], ['Change password', password]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = t; b.onclick = go; box.querySelector('.links').before(b); }
@@ -156,6 +156,7 @@ const amount = (k, v) => (STAT[k][2] || num)(v);
 async function page() {
   const at = $('page'), k = await MX.token(), r = k ? await MX.rpc('mx_my_page', {}, k) : null; if (!r?.ok || !r.d || !at.isConnected) return;
   const d = r.d, auto = $('auto'), grid = at.querySelector('.ench'), picks = at.querySelector('.picks'), note = $('pn'), tell = (t, bad) => { note.textContent = t; note.hidden = !t; note.classList.toggle('bad', !!bad); };
+  awards(d);
   let ench = d.ench; $('ab').value = d.about; $('see').href = 'account.html?player=' + encodeURIComponent(MX.user.name);
   const mark = () => grid.querySelectorAll('button').forEach(b => { const on = ench.includes(b.value); b.setAttribute('aria-pressed', on); b.disabled = !on && ench.length > 2; });
   grid.replaceChildren(...Object.keys(ENCH).map(e => { const b = orb(e, 'button'); b.type = 'button'; b.value = e; b.onclick = () => { ench = ench.includes(e) ? ench.filter(x => x !== e) : [...ench, e]; tell(''); mark(); }; return b; })); mark();
@@ -172,6 +173,23 @@ async function page() {
     tell(ok ? 'Saved.' : !q.ok ? MX.why(q) : { rude: 'Your description has a blocked word in it.', three: 'Pick 3 enchantments.' }[q.d] || 'Keep your description under 300 characters.', !ok);
   };
 }
+// achievements on the public page: the 5 newest, or up to 5 of your choice
+const medal = (id, at) => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('small'), p = document.createElement('p'); b.textContent = ACH[id][0]; s.textContent = new Date(at * 1000).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }); p.textContent = ACH[id][1]; const i = new Image; i.src = `ach/${ACH[id][2]}.png`; i.alt = ''; li.className = 'medal'; li.append(i, b, ' ', s, p); return li; };
+function awards(d) {
+  const sw = $('aa'), list = $('ap'), got = d.got.filter(([id]) => Object.hasOwn(ACH, id)); let auto = d.auto, ach = d.ach.filter(id => got.some(g => g[0] === id));
+  const draw = () => {
+    sw.checked = auto; $('aon').textContent = auto ? 'ON' : 'OFF'; list.hidden = auto || !got.length;
+    $('at').textContent = !got.length ? 'You have no achievements yet. Unlock them in the game while logged in.' : auto ? 'Your public page shows your 5 newest achievements.' : `Pick up to 5 to show on your public page. Picked: ${ach.length}.`;
+    list.querySelectorAll('input').forEach(c => { c.checked = ach.includes(c.value); c.disabled = !c.checked && ach.length > 4; });
+  };
+  const save = async (a, l) => {
+    const was = [auto, ach]; [auto, ach] = [a, l]; draw(); $('oops').textContent = '';
+    const k = await MX.token(), q = k ? await MX.rpc('mx_set_ach', { p_auto: a, p_ach: l }, k) : { code: 'offline' };
+    if (sw.isConnected && !(q.ok && q.d === 'ok')) { [auto, ach] = was; draw(); $('oops').textContent = MX.why(q); }
+  };
+  list.replaceChildren(...got.map(([id]) => { const l = document.createElement('label'), c = document.createElement('input'); l.className = 'tick'; l.title = ACH[id][1]; c.type = 'checkbox'; c.value = id; c.onchange = () => save(auto, c.checked ? [...ach, id] : ach.filter(x => x !== id)); l.append(c, ' ' + ACH[id][0]); return l; }));
+  sw.onchange = () => save(sw.checked, ach); draw();
+}
 // whether multiplayer bots may play under this name
 async function bots() {
   const c = $('bot'), k = await MX.token(), r = k ? await MX.rpc('mx_bot_ok', {}, k) : null; if (!r?.ok || !c.isConnected) return;
@@ -182,20 +200,20 @@ async function bots() {
   };
 }
 // how to get each flair, shown for all of them. The rules themselves are in flairs.sql: change both
-const HOW = { dev: 'For the Mystix team only. It always shows, next to any other flair they pick.', new: 'Every new account has it for its first 14 days.', winner: 'Beat the final boss in round 9.',
+const HOW = { top1: 'Be first on the leaderboard. Only one player has it at a time, and it always shows next to your other flairs.', top2: 'Be second on the leaderboard. Only one player has it at a time.', top3: 'Be third on the leaderboard. Only one player has it at a time.', dev: 'For the Mystix team only. It always shows, next to any other flair they pick.', new: 'Every new account has it for its first 14 days.', winner: 'Beat the final boss in round 9.',
   p1: 'Beat the round 9 boss on Prestige 1 three times.', p2: 'Beat the round 9 boss on Prestige 2 three times.', p3: 'Beat the round 9 boss on Prestige 3 three times.',
   collector: 'Unlock every troop, spell and building card in your Library.', wild: 'Find the Wild enchantment.' };
 // the flair drop-down. "No flair" can't be picked while New! is the only one
 async function flairs() {
   const at = $('flair'), k = await MX.token(), r = k ? await MX.rpc('mx_my_flairs', {}, k) : null; if (!r?.ok || !r.d || !at.isConnected) return;
-  const { have, wear, pick } = r.d, h1 = box.querySelector('h1'), dev = have.includes('dev');
+  mine = r.d.pics || []; pictures(); const { have, wear, pick, top } = r.d, h1 = box.querySelector('h1'), dev = have.includes('dev');
   // the team always shows Mystix Developer, with their other choice beside it
-  const show = f => { h1.querySelectorAll('.flair').forEach(x => x.remove()); MX.tags(dev && f !== 'dev' ? 'dev ' + f : f).forEach(t => h1.append(' ', t)); };
+  const show = f => { h1.querySelectorAll('.flair').forEach(x => x.remove()); MX.tags(top + ' ' + (dev && f !== 'dev' ? 'dev ' + f : f)).forEach(t => h1.append(' ', t)); };
   const list = have.filter(f => MX.FLAIRS[f]).map(f => [f, MX.FLAIRS[f]]); if (have.join() !== 'new') list.push(['', 'No flair']);
   at.replaceChildren(...list.map(([v, t]) => new Option(t, v))); let now = dev && (pick === '' || have.includes(pick)) ? pick : wear; at.value = now; show(now); $('fl').hidden = false;
   box.querySelector('.how').replaceChildren(...Object.keys(MX.FLAIRS).map(f => {
-    const li = document.createElement('li'), p = document.createElement('span'); p.textContent = HOW[f];
-    if (have.includes(f)) { const b = document.createElement('b'); b.textContent = ' You have this.'; p.append(b); }
+    const li = document.createElement('li'), p = document.createElement('span'); p.textContent = HOW[f] || ACH[f] && `Earn the achievement "${ACH[f][0]}": ${ACH[f][1]}`;
+    if (have.includes(f) || f === top) { const b = document.createElement('b'); b.textContent = ' You have this.'; p.append(b); }
     li.append(MX.tag(f), p); return li;
   }));
   at.onchange = async () => {
@@ -205,6 +223,8 @@ async function flairs() {
 }
 // the picture picker: your letters, the 7 bosses, and an upload for @mystix.games accounts
 const PICS = ['Your initials', 'The Bone Warden', 'The Mimic', 'The Executioner', 'The Hydra', 'The Puppet King', 'The Court of Shades', 'Ken the Great'];
+// the pictures that 10 achievements unlock (mx_pics on the server decides), and which of them this player has. null: not known yet
+const WON = ['lightweight', 'knighted', 'monsterslayer', 'heavyweight', 'bosshunter', 'dragonshoard', 'houseloses', 'magnumopus', 'mastersdegree', 'onewizardarmy']; let mine = null;
 function pictures() {
   const row = box.querySelector('.pics'), pick = async v => {
     row.querySelectorAll('button').forEach(b => b.disabled = true); $('oops').textContent = '';
@@ -216,7 +236,10 @@ function pictures() {
   row.replaceChildren(...PICS.map((t, i) => {
     const v = i ? String(i) : '', b = document.createElement('button'); b.type = 'button'; b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', (MX.user.pic || '') === v);
     b.append(MX.face(v)); b.onclick = () => pick(v); return b;
-  }));
+  }), ...(mine ? WON.filter(v => ACH[v]).map(v => {
+    const b = document.createElement('button'), t = ACH[v][0], own = mine.includes(v); b.type = 'button'; b.title = own ? t : t + ' (locked)'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', MX.user.pic === v); b.classList.toggle('locked', !own);
+    b.append(MX.face(v)); b.onclick = () => own ? pick(v) : $('oops').textContent = `Earn the achievement "${t}" to unlock this picture: ${ACH[v][1]}`; return b;
+  }) : []));
   if (!MX.user.team) return;
   const l = document.createElement('label'), f = document.createElement('input'); l.className = 'up'; l.textContent = 'Upload your own'; f.type = 'file'; f.id = 'file'; f.accept = 'image/png,image/jpeg,image/webp'; l.append(f); row.append(l);
   // cut to a square and made small here, so only a tiny picture is sent
@@ -292,6 +315,7 @@ async function player() {
     const m = add('details'), s = document.createElement('summary'), l = document.createElement('dl'); s.textContent = g; m.append(s, l);
     for (const [k, v] of st) if (STAT[k][0] === g) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = STAT[k][1]; b.textContent = amount(k, v); l.append(a, b); }
   }
+  add('h2', 'Achievements'); const won = d.ach.filter(([id]) => Object.hasOwn(ACH, id)); if (won.length) add('ul', '', 'acts').append(...won.map(x => medal(...x))); else add('p', 'None to show yet.');
 }
 const show = () => SEEN ? player() : MX.user ? profile() : wait ? code() : location.hash === '#register' ? register() : login();
 const go = h => location.hash === '#' + h ? show() : location.hash = h;

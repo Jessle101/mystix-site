@@ -93,3 +93,25 @@ main.gp{justify-content:flex-start;padding-top:20px;gap:18px}.gp h1{font-size:cl
 .edit{font:700 16px "Zilla Slab",Georgia,serif;margin-left:auto;padding:6px 16px;border:2px solid #a3213a;border-radius:10px;background:#fff;color:#a3213a;cursor:pointer}@media(hover:hover){.own .edit{opacity:0}.own:hover .edit,.own .edit:focus-visible{opacity:1}}
 #stop{justify-self:start;border:0;background:none;padding:10px 0;font:700 16px "Zilla Slab",Georgia,serif;color:#a3213a;text-decoration:underline;cursor:pointer}
 #see{color:#a3213a;font-weight:700}
+#find{position:relative}#find input{width:160px;height:40px;box-sizing:border-box;font:inherit;font-size:16px;padding:6px 12px;border:2px solid #8a5434;border-radius:10px;background:#fffdf5;color:#1c1c1c}#find div{position:absolute;z-index:20;top:46px;right:0;width:240px;background:#fffdf5;color:#1c1c1c;border:2px solid #c9973f;border-radius:10px;padding:8px;box-shadow:0 8px 24px #0006}#find div a{color:#1c1c1c;gap:10px;padding:4px 8px;overflow-wrap:anywhere}#find div a:hover,#find div a:focus-visible{background:#f3e6c4}#find .face{width:32px;height:32px;font-size:14px;flex:none}
+@media(max-width:700px){#find{order:4;flex-basis:100%}#find input{width:100%}#find div{left:0;right:0;width:auto}}
+.acc #bots h3{font-size:17px;margin:10px 0 4px}#ap{font-size:16px}
+.acts .medal{position:relative;padding-left:62px;min-height:48px}.medal img{position:absolute;left:0;top:10px;width:38px;height:38px;padding:4px;border-radius:50%;background:#2a1c3c}
+.f-top1,.f-top2,.f-top3{animation:flair 4s linear infinite;box-shadow:0 0 8px #ffd95e88}.f-top1{background-image:linear-gradient(100deg,#d99a1c,#ffd95e,#fffbe0,#ffd95e,#d99a1c)}.f-top2{background-image:linear-gradient(100deg,#8f9aa8,#d5dde6,#fff,#d5dde6,#8f9aa8);box-shadow:0 0 8px #d5dde688}.f-top3{background-image:linear-gradient(100deg,#b0672e,#e8a76c,#ffe3c8,#e8a76c,#b0672e);box-shadow:0 0 8px #e8a76c88}
+.board{width:min(720px,100%);padding:clamp(18px,4vw,36px)}.board h1{color:#a3213a;margin:0}#board{list-style:none;margin:12px 0;padding:0}#board li{display:grid;grid-template-columns:64px 40px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e6dcc2}#board .at{font-weight:700;font-size:20px;color:#a3213a}#board .nm{overflow-wrap:anywhere;min-width:0}#board .n{font-weight:700}
+@media(max-width:700px){nav>a:not(.logo){padding-left:6px;padding-right:6px;font-size:16px}#board li{grid-template-columns:48px 40px 1fr auto;gap:8px}}
+/* flairs for 10 achievements */
+.f-stargazer{color:#fff;background-image:linear-gradient(100deg,#0f1b4d,#2b3f9e,#8fb4ff,#2b3f9e,#0f1b4d);box-shadow:0 0 8px #8fb4ff99;animation:flair 5s linear infinite}
+.f-intothevoid{color:#e9d6ff;background-image:linear-gradient(100deg,#0b0614,#2c1150,#5b21a6,#2c1150,#0b0614);box-shadow:0 0 8px #5b21a699;animation:flair 5s linear infinite}
+.f-bossofbosses{color:#fff;background-image:linear-gradient(100deg,#6b1408,#a82a10,#c9541a,#a82a10,#6b1408);box-shadow:0 0 8px #ff9a3d99;animation:flair 5s linear infinite}
+.f-unstoppable{color:#1c1200;background-image:linear-gradient(100deg,#ff8a1f,#ffd21f,#fff6a8,#ffd21f,#ff8a1f);box-shadow:0 0 8px #ffd21f99;animation:flair 5s linear infinite}
+.f-extrememeasures{color:#fff;background-image:linear-gradient(100deg,#1a0000,#8f0d0d,#d11a1a,#8f0d0d,#1a0000);box-shadow:0 0 8px #ff3b3b99;animation:flair 5s linear infinite}
+.f-jackofalltrades{color:#1c1200;background-image:linear-gradient(100deg,#ff8f8f,#ffd36b,#8fe39a,#8fc7ff,#d3a6ff,#ff8f8f);box-shadow:0 0 8px #ffffff99;animation:flair 5s linear infinite}
+.f-abovedog{color:#1c1200;background-image:linear-gradient(100deg,#8fd0ff,#fff3c4,#ffd98a,#fff3c4,#8fd0ff);box-shadow:0 0 8px #ffe9a899;animation:flair 5s linear infinite}
+.f-whosthefinalboss{color:#ffe04a;background-image:linear-gradient(100deg,#1b0b2e,#4b0f3a,#7a1030,#4b0f3a,#1b0b2e);box-shadow:0 0 8px #ff2f6d99;animation:flair 5s linear infinite}
+.f-enlightened{color:#1c1200;background-image:linear-gradient(100deg,#ffe9a8,#ffffff,#ffd6f5,#d9f3ff,#ffffff,#ffe9a8);box-shadow:0 0 8px #fff6c899;animation:flair 5s linear infinite}
+.how li{overflow-wrap:anywhere}
+/* Master Strategist, the showpiece: gold on midnight green, a light that sweeps across, and a glow that breathes */
+.f-masterstrategist{color:#ffe89a;padding:2px 12px;letter-spacing:.02em;text-shadow:0 1px 2px #000,0 0 6px #ffc93d88;background-color:#04150f;background-image:linear-gradient(110deg,transparent 40%,#fffbe0cc 50%,transparent 60%),linear-gradient(90deg,#04150f,#0b5a3f,#1b2c7a,#5a1a7a,#0b5a3f,#04150f);background-size:250% 100%,300% 100%;box-shadow:inset 0 0 0 1.5px #ffd24a,inset 0 0 6px #ffd24a66,0 0 10px #ffd24a99;animation:strat 4s linear infinite,stratglow 2s ease-in-out infinite alternate}.f-masterstrategist:before{content:"\265B\FE0E\00A0";color:#ffd24a}
+@keyframes strat{from{background-position:150% 0,0 0}60%{background-position:-60% 0,-90% 0}to{background-position:-60% 0,-150% 0}}@keyframes stratglow{to{box-shadow:inset 0 0 0 1.5px #fff2b0,inset 0 0 8px #ffd24a99,0 0 18px #ffd24a}}
+.pics .locked .face{filter:grayscale(1) brightness(.55)}.pics img,.face img[src^="pics/"]{image-rendering:pixelated}
