@@ -12,15 +12,8 @@ Plain files, no build step. Open `index.html` to view it.
 - **Add a game:** copy the game card in `play.html` (marked with a comment), then change its picture, name, line, tags and link.
 - **Contact messages** are saved in the `messages` table in Supabase (rules in `.github/server/contact.sql`). To also get them by email, make a free Web3Forms access key for support@mystix.games and paste it into `KEY` in `site.js`.
 
-## Working on v1.30 together
-The next version is on the branch `v1.30`. `main` is the live website, so nothing goes there until v1.30 is released.
-1. Fetch first, and make your own branch from `v1.30`, for example `v1.30-yourname`.
-2. Open a pull request into `v1.30`, not into `main`. Please don't push to `v1.30` or force-push.
-3. This repository is public: no keys, passwords, email addresses or private notes.
-
-`.github/server/` holds the database rules (SQL). **Don't run them on the live database:** they are applied once, with the release. New in v1.30: `ranks.sql` (medals), `vip.sql` (VIP, after pages; it also replaces the lock of the apps), `mx_bots` in `bots.sql` (several bots for one lobby), and 5 more flairs and pictures in `flairs.sql`. The order is flairs, cards, bots, pages, ranks. The rules for the admin check and reviews (`reviews.sql`) and for the live chat (`chat.sql`) are not in this repository, and the others need them.
-
-The scripts in `.github/tools/` make the achievement list, icons and pictures from the game's files. Their paths fit our project folder, so adjust them before running.
+## Database rules
+`.github/server/` holds the database rules (SQL) that are live. Don't run them on the live database without checking first. `.github/tools/` holds the scripts that make the achievement list, icons and pictures from the game's files.
 
 ## Going live
 1. A public repository holds these files, with GitHub Pages on for `main`.
