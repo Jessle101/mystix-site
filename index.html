@@ -8,17 +8,37 @@
 <meta name="theme-color" content="#5a2f1a">
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css?v=1.5">
+<link rel="stylesheet" href="home.css?v=1">
 </head>
 <body>
 <nav aria-label="Main"><a class="logo" href="index.html">Mystix.games</a><a href="play.html">Play</a><a href="download.html">Download</a><a href="leaderboard.html">Leaderboard</a><a href="contact.html">Contact</a><span id="acct"></span></nav>
-<main>
-<div class="hd"><h1 style="font-size:clamp(60px,8vw,104px)">Mystix</h1><p>Pick a card, play a game.</p></div>
-<div class="fan">
-<a class="c" href="play.html" style="--r:-9deg;--y:8px"><span class="ix"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="display:block;flex:none;"><path d="M12.500 1c1 5 6.500 7.500 6.500 13.500A7 7 0 0 1 12 23a7 7 0 0 1-7-7.500c0-3.500 2.500-5 3.500-8 1.500 1 2 2 2.200 3.500C12.500 8.500 13 5 12.500 1z"/></svg>Play</span><span class="pic"><img src="witch.png" alt=""></span><span class="lb">See all the games</span></a>
-<a class="c" href="witches-and-wizards.html" target="_blank" rel="noopener" style="--r:0deg;--y:0px"><span class="ix"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="display:block;flex:none;"><path d="M12 1l3.2 7.3 7.8.8-5.900 5.200 1.700 7.700L12 18l-6.800 4 1.700-7.700L1 9.100l7.800-.8z"/></svg>Fan Favourite</span><span class="pic"><div class="art"><img src="witch.png" alt="A witch holding a glowing lantern"><img src="wizard.png" alt="A wizard holding a flame"></div></span><span class="lb">Witches and Wizards</span></a>
-<a class="c" href="contact.html" style="--r:9deg;--y:8px"><span class="ix"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="display:block;flex:none;"><path d="M15 1.500A10.800 10.800 0 1 0 22.500 16 9.200 9.200 0 0 1 15 1.500z"/></svg>Contact</span><span class="pic"><img src="wizard.png" alt=""></span><span class="lb">Report Bugs, Leave an Idea</span></a></div></main>
+<main class="home">
+<div class="pair">
+<section class="reel" aria-label="Witches and Wizards trailer">
+<!-- always starts muted; home.js adds the buttons. Without scripts the browser's own controls show -->
+<video id="film" src="trailer.mp4" poster="trailer.jpg" width="1080" height="1920" autoplay muted loop playsinline controls preload="metadata" aria-label="Witches and Wizards gameplay trailer"></video>
+<button type="button" id="big" aria-label="Play the trailer" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 3.500v17L21 12z"/></svg></button>
+<div class="ctl" hidden>
+<button type="button" id="snd"><span class="off"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9zM15.500 9.400l1.400-1.400 2.100 2.100L21.100 8l1.400 1.400-2.100 2.100 2.100 2.100-1.400 1.400-2.100-2.100-2.100 2.100-1.400-1.400 2.100-2.100z"/></svg>Unmute</span><span class="on"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9zM15.500 8a5.500 5.500 0 0 1 0 8zM15.500 3.500a9 9 0 0 1 0 17v-2.100a7 7 0 0 0 0-12.800z"/></svg>Mute</span></button>
+<button type="button" id="stop_" aria-label="Pause the trailer"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z"/></svg></button>
+<button type="button" id="wide" aria-label="Watch full screen"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 3h7v2.500H5.500V10H3zM14 3h7v7h-2.500V5.500H14zM3 14h2.500v4.500H10V21H3zM18.500 14H21v7h-7v-2.500h4.500z"/></svg></button>
+</div>
+</section>
+<a class="ace" href="witches-and-wizards.html" target="_blank" rel="noopener">
+<span class="ix"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="display:block;flex:none;"><path d="M12 1l3.2 7.3 7.8.8-5.900 5.200 1.700 7.700L12 18l-6.800 4 1.700-7.700L1 9.100l7.800-.8z"/></svg>Fan Favourite</span>
+<span class="court"><img src="witch.png" alt="A witch holding a glowing lantern"><img src="wizard.png" alt="A wizard holding a flame"></span>
+<span class="tx"><h1>Witches and Wizards</h1><span class="ln">Build a deck, beat bosses and PVP</span></span>
+<span class="go">Play now</span>
+</a>
+</div>
+<div class="tuck">
+<a href="play.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="display:block;flex:none;"><path d="M12.500 1c1 5 6.500 7.500 6.500 13.500A7 7 0 0 1 12 23a7 7 0 0 1-7-7.500c0-3.500 2.500-5 3.500-8 1.500 1 2 2 2.200 3.500C12.500 8.500 13 5 12.500 1z"/></svg><b>Play</b><span>See all the games</span></a>
+<a href="contact.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="display:block;flex:none;"><path d="M15 1.500A10.800 10.800 0 1 0 22.500 16 9.200 9.200 0 0 1 15 1.500z"/></svg><b>Contact</b><span>Report bugs, leave an idea</span></a>
+</div>
+</main>
 <footer>Mystix Games</footer>
 
 <script src="account.js?v=1.5"></script>
+<script src="home.js?v=1"></script>
 </body>
 </html>
