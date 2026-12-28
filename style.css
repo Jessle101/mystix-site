@@ -121,3 +121,4 @@ main.gp{justify-content:flex-start;padding-top:20px;gap:18px}.gp h1{font-size:cl
 .f-laststanding{color:#ffe9c4;background-image:linear-gradient(100deg,#2a1d14,#6b4527,#a8743c,#6b4527,#2a1d14);box-shadow:0 0 8px #d99a4e99;animation:flair 5s linear infinite}
 /* Grand Duelist: silver on royal red, with a glint across the blade */
 .f-grandduelist{color:#fff;padding:2px 12px;text-shadow:0 1px 2px #000;background-color:#2a0414;background-image:linear-gradient(110deg,transparent 42%,#ffffffcc 50%,transparent 58%),linear-gradient(90deg,#2a0414,#a3123a,#e8335f,#6a0f4a,#a3123a,#2a0414);background-size:250% 100%,300% 100%;box-shadow:inset 0 0 0 1.5px #e6edf7,0 0 10px #ff4a7a99;animation:strat 3.5s linear infinite}.f-grandduelist:before{content:"\2694\FE0E\00A0";color:#e6edf7}
+.f-vip{color:#2a1a00;background-image:linear-gradient(100deg,#d99a1c,#fff1b0,#f5c542,#fff8d8,#d99a1c);box-shadow:0 0 8px #ffd86b99;animation:flair 5s linear infinite}

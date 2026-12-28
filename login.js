@@ -38,7 +38,7 @@ async function finish(s) {
   pw = ''; session = null; keepWait(null);
   if (location.hash === '#profile') return void show();
   const back = new URLSearchParams(location.search).get('to');
-  location.href = back === 'game' ? 'witches-and-wizards.html#reviews' : back === 'download' ? 'download.html' : 'index.html';
+  location.href = back === 'game' ? 'witches-and-wizards.html#reviews' : back === 'vip' ? 'vip.html' : 'index.html';
 }
 
 const NAME = { ok: 'Valid username', bad: 'Invalid username', taken: 'Sorry, this username has already been taken' };
@@ -200,7 +200,7 @@ async function bots() {
   };
 }
 // how to get each flair, shown for all of them. The rules themselves are in flairs.sql: change both
-const HOW = { top1: 'Be first on the leaderboard. Only one player has it at a time, and it always shows next to your other flairs.', top2: 'Be second on the leaderboard. Only one player has it at a time.', top3: 'Be third on the leaderboard. Only one player has it at a time.', dev: 'For the Mystix team only. It always shows, next to any other flair they pick.', new: 'Every new account has it for its first 14 days.', winner: 'Beat the final boss in round 9.',
+const HOW = { top1: 'Be first on the leaderboard. Only one player has it at a time, and it always shows next to your other flairs.', top2: 'Be second on the leaderboard. Only one player has it at a time.', top3: 'Be third on the leaderboard. Only one player has it at a time.', dev: 'For the Mystix team only. It always shows, next to any other flair they pick.', vip: 'Do the four goals on the VIP page. It lasts two weeks, and you can earn it again when it runs out.', new: 'Every new account has it for its first 14 days.', winner: 'Beat the final boss in round 9.',
   p1: 'Beat the round 9 boss on Prestige 1 three times.', p2: 'Beat the round 9 boss on Prestige 2 three times.', p3: 'Beat the round 9 boss on Prestige 3 three times.',
   collector: 'Unlock every troop, spell and building card in your Library.', wild: 'Find the Wild enchantment.' };
 // the flair drop-down. "No flair" can't be picked while New! is the only one

@@ -16,12 +16,16 @@ create or replace function public.mx_ach(p_player uuid) returns table(id text, a
 -- the 15 achievements that unlock a profile picture (site/pics/<id>.png)
 create or replace function public.mx_pics() returns text[] language sql immutable set search_path = '' as $$ select array['lightweight','knighted','monsterslayer','heavyweight','bosshunter','dragonshoard','houseloses','magnumopus','mastersdegree','onewizardarmy','medalist','flawless','finalefury','laststanding','grandduelist'] $$;
 -- the flairs someone has right now, the best known first
+-- VIP: until when, how often, and the play time and Underdog wins it was last given at. Rules in vip.sql
+create table if not exists public.vip (player uuid primary key references public.players(id) on delete cascade, until timestamptz not null, times integer not null default 1, played integer not null, wins integer not null);
+alter table public.vip enable row level security; revoke all on public.vip from anon, authenticated;
 create or replace function public.mx_flairs(p_player uuid) returns text[] language plpgsql stable security definer set search_path = '' as $$
 declare d json; seen text[] := '{}'; r text[] := '{}'; n text;
 begin
   select s.data::json into d from public.saves s where s.id = p_player;
   if json_typeof(d -> 'seen') = 'array' then select coalesce(array_agg(v), '{}') into seen from json_array_elements_text(d -> 'seen') v; end if;
   if public.mx_team(p_player) then r := r || 'dev'::text; end if;
+  if public.mx_team(p_player) or exists (select 1 from public.vip v where v.player = p_player and v.until > now()) then r := r || 'vip'::text; end if;
   if exists (select 1 from auth.users u where u.id = p_player and u.created_at > now() - interval '14 days') then r := r || 'new'::text; end if;
   if exists (select 1 from unnest(array['hydra','puppetking','shades','kengreat']) b where (d #>> array['ui','fallen',b]) ~ '^[1-9]') then r := r || 'winner'::text; end if;
   foreach n in array array['1','2','3'] loop
@@ -32,7 +36,7 @@ begin
   r := r || array(select f from unnest(array['stargazer','intothevoid','unstoppable','bossofbosses','extrememeasures','jackofalltrades','masterstrategist','abovedog','whosthefinalboss','enlightened','medalist','flawless','finalefury','laststanding','grandduelist']) with ordinality u(f, o) where f in (select a.id from public.mx_ach(p_player) a) order by o);
   return r;
 end $$;
--- what shows beside their name: their choice while they still have it, otherwise new, then none. The team always shows dev, with their other choice after it ('dev winner').
+-- what shows beside their name: their choice while they still have it, otherwise VIP if they never chose, new, then none. The team always shows dev, with their other choice after it ('dev winner').
 -- No flair can't be chosen while new is the only one
 create or replace function public.mx_worn(p_player uuid) returns text language plpgsql stable security definer set search_path = '' as $$
 declare h text[] := public.mx_flairs(p_player); f text;
@@ -40,7 +44,7 @@ begin
   select flair into f from public.flairs where player = p_player;
   if 'dev' = any(h) then return 'dev' || case when f <> 'dev' and f = any(h) then ' ' || f else '' end; end if;
   if f = any(h) or f = '' and h <> '{new}' then return f; end if;
-  return case when 'new' = any(h) then 'new' else '' end;
+  return case when f is null and 'vip' = any(h) then 'vip' when 'new' = any(h) then 'new' else '' end;
 end $$;
 -- the leaderboard: how many of the 50 achievements each player has. A trigger in pages.sql fills it in with every online save
 create table if not exists public.ach_count (player uuid primary key references public.players(id) on delete cascade, n integer not null check (n > 0), since timestamptz not null default clock_timestamp());
