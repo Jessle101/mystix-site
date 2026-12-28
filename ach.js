@@ -49,5 +49,10 @@ const ACH = {
   masterstrategist: ["Master Strategist", "Reach Prestige 10 on Master or Extreme.", "cthrone"],
   abovedog: ["Abovedog", "Reach Prestige 5 on Extreme as an Underdog.", "underdog"],
   whosthefinalboss: ["Who's the Final Boss Now?", "Beat Ken the Great on Extreme without any of your towers taking damage.", "kengreat"],
-  enlightened: ["Enlightened", "Perfect your Library: unlock everything.", "livinglegend"]
+  enlightened: ["Enlightened", "Perfect your Library: unlock everything.", "livinglegend"],
+  medalist: ["Medalist", "Win a match in Competitive multiplayer.", "cthrone"],
+  flawless: ["Flawless", "Win a Standard match in Competitive multiplayer without losing a life.", "kingsguard"],
+  finalefury: ["Finale Fury", "Win a Boss Mode match in Competitive multiplayer without losing your castle before the Finale.", "headhunt"],
+  laststanding: ["Last One Standing", "Win an Endless match in Competitive multiplayer.", "lookglass"],
+  grandduelist: ["Grand Duelist", "Reach the Extreme rank in Competitive multiplayer: 900 Medals.", "twinthrones"]
 };

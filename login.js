@@ -211,7 +211,7 @@ async function flairs() {
   const show = f => { h1.querySelectorAll('.flair').forEach(x => x.remove()); MX.tags(top + ' ' + (dev && f !== 'dev' ? 'dev ' + f : f)).forEach(t => h1.append(' ', t)); };
   const list = have.filter(f => MX.FLAIRS[f]).map(f => [f, MX.FLAIRS[f]]); if (have.join() !== 'new') list.push(['', 'No flair']);
   at.replaceChildren(...list.map(([v, t]) => new Option(t, v))); let now = dev && (pick === '' || have.includes(pick)) ? pick : wear; at.value = now; show(now); $('fl').hidden = false;
-  box.querySelector('.how').replaceChildren(...Object.keys(MX.FLAIRS).map(f => {
+  box.querySelector('.how').replaceChildren(...Object.keys(MX.FLAIRS).filter(f => HOW[f] || ACH[f]).map(f => {
     const li = document.createElement('li'), p = document.createElement('span'); p.textContent = HOW[f] || ACH[f] && `Earn the achievement "${ACH[f][0]}": ${ACH[f][1]}`;
     if (have.includes(f) || f === top) { const b = document.createElement('b'); b.textContent = ' You have this.'; p.append(b); }
     li.append(MX.tag(f), p); return li;
@@ -223,8 +223,8 @@ async function flairs() {
 }
 // the picture picker: your letters, the 7 bosses, and an upload for @mystix.games accounts
 const PICS = ['Your initials', 'The Bone Warden', 'The Mimic', 'The Executioner', 'The Hydra', 'The Puppet King', 'The Court of Shades', 'Ken the Great'];
-// the pictures that 10 achievements unlock (mx_pics on the server decides), and which of them this player has. null: not known yet
-const WON = ['lightweight', 'knighted', 'monsterslayer', 'heavyweight', 'bosshunter', 'dragonshoard', 'houseloses', 'magnumopus', 'mastersdegree', 'onewizardarmy']; let mine = null;
+// the pictures that 15 achievements unlock (mx_pics on the server decides), and which of them this player has. null: not known yet
+const WON = ['lightweight', 'knighted', 'monsterslayer', 'heavyweight', 'bosshunter', 'dragonshoard', 'houseloses', 'magnumopus', 'mastersdegree', 'onewizardarmy', 'medalist', 'flawless', 'finalefury', 'laststanding', 'grandduelist']; let mine = null;
 function pictures() {
   const row = box.querySelector('.pics'), pick = async v => {
     row.querySelectorAll('button').forEach(b => b.disabled = true); $('oops').textContent = '';
