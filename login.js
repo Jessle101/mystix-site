@@ -141,7 +141,7 @@ function profile(said = '') {
   me().then(u => { if ($('mine')) $('mine').textContent = u.email || ''; });
 }
 // the game's enchantments: name and colour. The icons are in ench/, and the ids match pages.sql
-const ENCH = { evo: ['Evolved', '#c77bff'], lucky: ['Lucky', '#4fe06a'], rich: ['Rich', '#ffc93c'], free: ['Buy 1 Get 1 Free', '#ff7a5c'], drain: ['Mana Drain', '#46b4ff'], ethereal: ['Ethereal', '#b9c4ff'], hungry: ['Hungry', '#ff9a4d'],
+const ENCH = { evo: ['Unbound', '#c77bff'], lucky: ['Lucky', '#4fe06a'], rich: ['Rich', '#ffc93c'], free: ['Buy 1 Get 1 Free', '#ff7a5c'], drain: ['Mana Drain', '#46b4ff'], ethereal: ['Ethereal', '#b9c4ff'], hungry: ['Hungry', '#ff9a4d'],
   mender: ['Mender', '#7df0b0'], glass: ['Glass', '#9fefff'], doubled: ['Doubled', '#ffd9a0'], wild: ['Wild', '#ff6fd8'], hero: ['Heroic', '#ffd45e'], cursed: ['Cursed', '#a95bff'], opener: ['Opener', '#f4ff7a'], wings: ['Flying', '#bfe6ff'],
   inv: ['Indestructible', '#ffd45e'], locked: ['Locked', '#c3cad6'], stuck: ['Consistency', '#ff8cc4'], insured: ['Insurance', '#ff8b8b'], afraid: ['Afraid', '#b8a6ff'] };
 const orb = (k, tag = 'span') => { const o = document.createElement(tag), i = new Image; o.className = 'orb'; o.title = ENCH[k][0]; o.style.setProperty('--a', ENCH[k][1]); i.src = `ench/${k}.png`; i.alt = ENCH[k][0]; o.append(i); return o; };
