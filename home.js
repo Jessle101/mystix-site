@@ -14,6 +14,10 @@
   document.addEventListener('fullscreenchange', () => wide.setAttribute('aria-label', document.fullscreenElement ? 'Leave full screen' : 'Watch full screen'));
   for (const e of ['play', 'pause', 'volumechange']) v.addEventListener(e, draw);
 
+  // no trailer.mp4 on the site, or it can't be played: show the game card alone
+  const gone = () => { box.hidden = true; };
+  v.addEventListener('error', gone); if (v.error || v.networkState === 3) gone();
+
   // coming back with the Back button counts as a new visit
   addEventListener('pageshow', e => { if (e.persisted) { v.muted = true; draw(); } });
   // people who asked their device for less movement start it themselves
