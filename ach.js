@@ -19,7 +19,7 @@ const ACH = {
   monsterslayer: ["Monster Slayer", "Beat 1,000 enemies.", "skeletons"],
   deeppockets: ["Deep Pockets", "Hold 250 coins at once.", "rich"],
   onaroll: ["On a Roll", "Win 10 battles in a row.", "dice"],
-  tooclose: ["Too Close", "Win with your King Tower below 5% health.", "laststand"],
+  tooclose: ["Too Close", "Win with your Main Castle below 5% health.", "laststand"],
   isthatall: ["Is That All?", "Beat a boss in less than a minute.", "executioner"],
   lightweight: ["Lightweight", "Win with an average Mana Cost of 2.2 or less.", "icespirit"],
   heavyweight: ["Heavyweight", "Win with an average Mana Cost of 5 or more.", "golem"],
