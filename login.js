@@ -44,7 +44,7 @@ async function finish(s) {
 const NAME = { ok: 'Valid username', bad: 'Invalid username', taken: 'Sorry, this username has already been taken' };
 function register() {
   screen('Register', 'One account for Mystix and Witches and Wizards. If you already have one in the game, log in with it.',
-    field('nm', 'Username', 'text', 'autocomplete="username" maxlength="15"', '3 to 15 characters: letters, numbers and one space').replace('</div>', '<p id="named" role="status"></p></div>') + EMAIL + NEW, 'Create account', async () => {
+    field('nm', 'Username', 'text', 'autocomplete="username" maxlength="15"', '3 to 15 characters: letters, numbers and one space').replace('</div>', '<p id="named" role="status"></p></div>') + EMAIL + NEW + '<p class="tx small">If too few players are online, multiplayer may use bots that appear under a real player\'s name, picture and flair. By creating an account you agree that yours can be used this way. You can opt out at any time in your profile settings.</p>', 'Create account', async () => {
       const n = $('nm').value.normalize('NFC').trim(), m = mail();
       if (n.length < 3) return NAME.bad;
       if (!m) return 'Enter your full email address.';
@@ -132,12 +132,22 @@ function fresh() {
 // your profile. Changing the email or password asks for the password you have now
 function profile(said = '') {
   clearInterval(timer);
-  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
+  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><details id="bots" hidden><summary>Multiplayer bots</summary><label class="tick"><input id="bot" type="checkbox"> Let bots use my name, picture and flair</label><p class="tx small">When too few players are online, a bot may play under your name. This is on for every account until you turn it off.</p></details><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
   const f = MX.face(); f.classList.add('big'); box.prepend(f);
   box.querySelector('h1').textContent = MX.user.name; box.querySelector('.note').textContent = said; box.querySelector('.note').hidden = !said;
   for (const [t, go] of [['Change email', email], ['Change password', password]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = t; b.onclick = go; box.querySelector('.links').before(b); }
-  pictures(); flairs();
+  box.querySelector('.links').before($('bots'));
+  pictures(); flairs(); bots();
   me().then(u => { if ($('mine')) $('mine').textContent = u.email || ''; });
+}
+// whether multiplayer bots may play under this name
+async function bots() {
+  const c = $('bot'), k = await MX.token(), r = k ? await MX.rpc('mx_bot_ok', {}, k) : null; if (!r?.ok || !c.isConnected) return;
+  c.checked = r.d; $('bots').hidden = false;
+  c.onchange = async () => {
+    const v = c.checked; c.disabled = true; $('oops').textContent = ''; const k = await MX.token(), q = k ? await MX.rpc('mx_bot_ok', { p_ok: v }, k) : { code: 'offline' };
+    if (!c.isConnected) return; c.disabled = false; c.checked = q.ok ? q.d : !v; if (!q.ok) $('oops').textContent = MX.why(q);
+  };
 }
 // how to get each flair, shown for all of them. The rules themselves are in flairs.sql: change both
 const HOW = { dev: 'For the Mystix team only. It always shows, next to any other flair they pick.', new: 'Every new account has it for its first 14 days.', winner: 'Beat the final boss in round 9.',
