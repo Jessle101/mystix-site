@@ -57,8 +57,8 @@ const words = s => `${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m`;
 const say = t => { el('said').textContent = t; el('said').hidden = !t; };
 
 function card(r) {
-  const a = document.createElement('article'), by = document.createElement('div'), n = document.createElement('b'), s = document.createElement('span'), d = document.createElement('small'), p = document.createElement('p');
-  by.className = 'by'; s.className = 'stars'; n.textContent = r.name; p.textContent = r.body; d.textContent = new Date(r.at).toLocaleDateString();
+  const a = document.createElement('article'), by = document.createElement('div'), n = MX.who(r.name), s = document.createElement('span'), d = document.createElement('small'), p = document.createElement('p');
+  by.className = 'by'; s.className = 'stars'; p.textContent = r.body; d.textContent = new Date(r.at).toLocaleDateString();
   s.setAttribute('role', 'img'); s.setAttribute('aria-label', r.stars + ' out of 5 stars');
   for (let i = 1; i <= 5; i++) { const x = STAR.cloneNode(true); if (i > r.stars) x.style.color = '#d5cbb0'; s.append(x); }
   by.append(n, s, d); a.append(by, p); return a;

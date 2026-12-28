@@ -230,6 +230,15 @@ function moved(m, at, old) {
   }, [['Cancel', () => profile()]]);
 }
 addEventListener('mx-account', () => { if (!MX.user && location.hash === '#profile') show(); });
-const show = () => MX.user ? profile() : wait ? code() : location.hash === '#register' ? register() : login();
+// someone's public profile: only their name, picture and flairs
+const SEEN = new URLSearchParams(location.search).get('player');
+async function player() {
+  box.innerHTML = '<h1></h1><p class="tx" role="status">One moment...</p>'; const h1 = box.querySelector('h1'), p = box.querySelector('p'); h1.textContent = SEEN;
+  const r = await MX.rpc('mx_player', { p_name: SEEN });
+  if (!r.ok || !r.d) { p.textContent = r.ok ? 'There is no player with this name.' : MX.why(r); return; }
+  const f = MX.face(r.d.pic, r.d.name); f.classList.add('big'); box.prepend(f); h1.textContent = r.d.name; document.title = r.d.name + ' - Mystix.games';
+  MX.tags(r.d.flair).forEach(t => h1.append(' ', t)); p.remove();
+}
+const show = () => SEEN ? player() : MX.user ? profile() : wait ? code() : location.hash === '#register' ? register() : login();
 const go = h => location.hash === '#' + h ? show() : location.hash = h;
 addEventListener('hashchange', show); show();

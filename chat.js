@@ -32,8 +32,8 @@
   const when = t => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   let admin = false;
   function add(m) {
-    const p = document.createElement('p'), n = document.createElement('b'), t = document.createElement('small');
-    n.textContent = m.name; t.textContent = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); t.title = new Date(m.at).toLocaleString();
+    const p = document.createElement('p'), n = MX.who(m.name), t = document.createElement('small');
+    t.textContent = new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); t.title = new Date(m.at).toLocaleString();
     p.dataset.at = m.at; p.append(n, ...MX.tags(m.flair).flatMap(f => [' ', f]), ' ', t);
     if (m.mine) p.className = 'me';
     else p.append(button('Report', m, 'report', b => { b.textContent = 'Reported'; }), button('Block', m, 'block', () => { clear(); tell(`You won't see messages from ${m.name} any more.`); pull(); }));
