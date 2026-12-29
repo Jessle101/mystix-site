@@ -70,7 +70,7 @@ const MX = (() => {
     const look = async () => {
       const t = i.value.trim(); last = t; if (t.length < 2) { out.hidden = true; return; }
       const r = await rpc('mx_find', { p_text: t }); if (last !== t) return;
-      out.replaceChildren(...(r.ok && r.d.length ? r.d.map(p => { const a = document.createElement('a'); a.href = 'account.html?player=' + encodeURIComponent(p.name); a.append(face(p.pic, p.name), p.name); return a; }) : [r.ok ? 'No player found.' : why(r)])); out.hidden = false;
+      out.replaceChildren(...(r.ok && r.d.length ? r.d.map(p => { const a = document.createElement('a'); a.href = 'account.html?player=' + encodeURIComponent(p.name); const s = document.createElement('span'); s.textContent = p.name; a.append(face(p.pic, p.name), paint(s, p.name)); return a; }) : [r.ok ? 'No player found.' : why(r)])); out.hidden = false;
     };
     i.addEventListener('input', () => { clearTimeout(late); late = setTimeout(look, 300); });
     f.addEventListener('submit', async e => { e.preventDefault(); clearTimeout(late); await look(); const a = [...out.querySelectorAll('a')]; (a.find(x => x.lastChild.textContent.toLowerCase() === last.toLowerCase()) || (a.length === 1 && a[0]))?.click?.(); });
@@ -87,9 +87,25 @@ const MX = (() => {
   const FLAIRS = { vip: 'VIP', new: 'New!', winner: 'Winner', p1: 'Prestige 1', p2: 'Prestige 2', p3: 'Prestige 3', collector: 'Collector', wild: 'Wild ASF!', stargazer: "Stargazer", intothevoid: "Voidwalker", unstoppable: "Unstoppable", bossofbosses: "Boss of Bosses", extrememeasures: "Extreme", jackofalltrades: "Jack of All", masterstrategist: "Master Strategist", abovedog: "Abovedog", whosthefinalboss: "Final Boss", enlightened: "Enlightened", medalist: "Medalist", flawless: "Flawless", finalefury: "Finale Fury", laststanding: "Last One Standing", grandduelist: "Grand Duelist", top1: '#1 🏆', top2: '#2 🥈', top3: '#3 🥉', dev: 'Mystix Developer' };
   const tag = f => { if (!Object.hasOwn(FLAIRS, f || '')) return null; const s = document.createElement('span'); s.className = 'flair f-' + f; s.textContent = `[${FLAIRS[f]}]`; return s; };
   const tags = s => String(s || '').split(' ').map(tag).filter(Boolean);
+  // name colours: the same as in the game (WARES.name there, names.sql on the server). Parchment stays the normal text colour here
+  const INKS = { plain: 'Parchment', black: 'Black', white: 'White', red: 'Red', darkblue: 'Dark Blue', yellow: 'Yellow', orange: 'Orange', teal: 'Teal', purple: 'Purple', lightblue: 'Light Blue', lightred: 'Light Red', cyan: 'Cyan', pink: 'Pink', green: 'Green', lime: 'Lime', magenta: 'Magenta', peach: 'Peach', lavender: 'Lavender', brown: 'Brown', gray: 'Gray',
+    ruby: 'Ruby', jade: 'Jade', azure: 'Azure', violet: 'Violet', frost: 'Frostbite', gold: 'Gilded', flame: 'Living Flame', rainbow: 'Prismatic', stars: 'Stardust', steel: 'Legion Steel', candle: 'Candlelight', ghost: 'Ghost Ink', mythic: 'Mythic', podium: 'Podium Gold', crystal: 'Clear Crystal', inferno: 'Inferno', bronzed: 'Battle Bronze', duelist: 'Crossed Blades' };
+  const inks = new Map, waiting = new Map; let asking = 0;
+  const dye = (el, k) => { el.className = el.className.replace(/\s*\bnc(-\w+)?\b/g, '').trim(); if (Object.hasOwn(INKS, k || '')) el.classList.add('nc', 'nc-' + k); return el; };
+  // colours an element that shows a player's name, once the server has answered. All names of a moment are asked for together
+  function paint(el, name) {
+    const k = name.toLowerCase(); if (inks.has(k)) return dye(el, inks.get(k));
+    waiting.set(k, [...(waiting.get(k) || []), el]); asking ||= setTimeout(ask, 30); return el;
+  }
+  async function ask() {
+    asking = 0; const L = [...waiting].slice(0, 100); L.forEach(([k]) => waiting.delete(k)); if (waiting.size) asking = setTimeout(ask, 30);
+    const r = await rpc('mx_inks', { p_names: L.map(x => x[0]) }); if (!r.ok || !r.d) return;
+    for (const [k, els] of L) { inks.set(k, r.d[k] || ''); els.forEach(e => dye(e, r.d[k])); }
+  }
+  const setInk = (name, k) => inks.set(name.toLowerCase(), k);
   // a player's name that opens their profile in a new tab
-  const who = name => { const b = document.createElement('b'), a = document.createElement('a'); a.className = 'who'; a.textContent = name; a.href = 'account.html?player=' + encodeURIComponent(name); a.target = '_blank'; a.rel = 'noopener'; a.title = `See ${name}'s profile`; b.append(a); return b; };
+  const who = name => { const b = document.createElement('b'), a = document.createElement('a'); a.className = 'who'; a.textContent = name; a.href = 'account.html?player=' + encodeURIComponent(name); a.target = '_blank'; a.rel = 'noopener'; a.title = `See ${name}'s profile`; b.append(paint(a, name)); return b; };
   const wear = pic => { keep({ ...user, pic }); draw(); };
   search();
-  return { req, rpc, token, enter, face, wear, FLAIRS, tag, tags, who, why, now, get user() { return user; } };
+  return { req, rpc, token, enter, face, wear, INKS, dye, paint, setInk, FLAIRS, tag, tags, who, why, now, get user() { return user; } };
 })();

@@ -132,12 +132,12 @@ function fresh() {
 // your profile. Changing the email or password asks for the password you have now
 function profile(said = '') {
   clearInterval(timer);
-  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><details id="page" hidden><summary>Edit your public page</summary><form novalidate><div><label for="ab">Description</label><textarea id="ab" maxlength="300" rows="3"></textarea></div><fieldset><legend>Your 3 favourite enchantments</legend><div class="ench"></div></fieldset><fieldset id="st"><legend>Stats to show</legend><label class="tick"><input type="checkbox" id="auto"> Show my most impressive stats</label><div class="picks"></div></fieldset><p class="note" id="pn" role="status" hidden></p><button class="go">Save</button><a class="link" id="see" target="_blank" rel="noopener">See your public page</a></form></details><details id="bots" hidden><summary>Other</summary><h3>Achievements</h3><label class="tick"><input id="aa" type="checkbox"> <span>Automatically Show Recent Achievements: <b id="aon">OFF</b></span></label><p class="tx small" id="at"></p><div class="picks" id="ap"></div><h3>Multiplayer bots</h3><label class="tick"><input id="bot" type="checkbox"> Let bots use my name, picture and flair</label><p class="tx small">When too few players are online, a bot may play under your name. This is on for every account until you turn it off.</p></details><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
+  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><div id="nk" hidden><h2 id="nt">Name colour</h2><div class="inks" role="group" aria-labelledby="nt"></div><details><summary>More colours</summary><p class="small">Unlock these in the game: in the Prestige Shop, or with an achievement.</p><div class="inks shut"></div></details></div><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><details id="page" hidden><summary>Edit your public page</summary><form novalidate><div><label for="ab">Description</label><textarea id="ab" maxlength="300" rows="3"></textarea></div><fieldset><legend>Your 3 favourite enchantments</legend><div class="ench"></div></fieldset><fieldset id="st"><legend>Stats to show</legend><label class="tick"><input type="checkbox" id="auto"> Show my most impressive stats</label><div class="picks"></div></fieldset><p class="note" id="pn" role="status" hidden></p><button class="go">Save</button><a class="link" id="see" target="_blank" rel="noopener">See your public page</a></form></details><details id="bots" hidden><summary>Other</summary><h3>Achievements</h3><label class="tick"><input id="aa" type="checkbox"> <span>Automatically Show Recent Achievements: <b id="aon">OFF</b></span></label><p class="tx small" id="at"></p><div class="picks" id="ap"></div><h3>Multiplayer bots</h3><label class="tick"><input id="bot" type="checkbox"> Let bots use my name, picture and flair</label><p class="tx small">When too few players are online, a bot may play under your name. This is on for every account until you turn it off.</p></details><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
   const f = MX.face(); f.classList.add('big'); box.prepend(f);
-  box.querySelector('h1').textContent = MX.user.name; box.querySelector('.note').textContent = said; box.querySelector('.note').hidden = !said;
+  { const s = document.createElement('span'); s.id = 'myn'; s.textContent = MX.user.name; box.querySelector('h1').append(s); } box.querySelector('.note').textContent = said; box.querySelector('.note').hidden = !said;
   for (const [t, go] of [['Change email', email], ['Change password', password]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = t; b.onclick = go; box.querySelector('.links').before(b); }
   box.querySelector('.links').before($('bots')); page();
-  pictures(); flairs(); bots();
+  pictures(); flairs(); bots(); colours();
   me().then(u => { if ($('mine')) $('mine').textContent = u.email || ''; });
 }
 // the game's enchantments: name and colour. The icons are in ench/, and the ids match pages.sql
@@ -198,6 +198,23 @@ async function bots() {
     const v = c.checked; c.disabled = true; $('oops').textContent = ''; const k = await MX.token(), q = k ? await MX.rpc('mx_bot_ok', { p_ok: v }, k) : { code: 'offline' };
     if (!c.isConnected) return; c.disabled = false; c.checked = q.ok ? q.d : !v; if (!q.ok) $('oops').textContent = MX.why(q);
   };
+}
+// the name colour: every colour you have, with your own name in it. The game takes the choice over the next time it goes online
+async function colours() {
+  const at = $('nk'), k = await MX.token(), r = k ? await MX.rpc('mx_my_ink', {}, k) : null; if (!r?.ok || !r.d || !at.isConnected) return;
+  const { have } = r.d, [mine_, more] = at.querySelectorAll('.inks'), name = MX.user.name; let now = r.d.ink;
+  const chip = (c, tag) => { const b = document.createElement(tag), n = document.createElement('b'), s = document.createElement('small'); n.textContent = name; s.textContent = MX.INKS[c]; b.append(MX.dye(n, c), s); return b; };
+  const show = c => { now = c; MX.setInk(name, c); MX.dye($('myn'), c); mine_.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.value === c)); };
+  mine_.replaceChildren(...Object.keys(MX.INKS).filter(c => have.includes(c)).map(c => {
+    const b = chip(c, 'button'); b.type = 'button'; b.value = c; b.setAttribute('aria-label', MX.INKS[c]);
+    b.onclick = async () => {
+      mine_.querySelectorAll('button').forEach(x => x.disabled = true); $('oops').textContent = '';
+      const k = await MX.token(), q = k ? await MX.rpc('mx_set_ink', { p_ink: c }, k) : { code: 'offline' }; if (!mine_.isConnected) return;
+      mine_.querySelectorAll('button').forEach(x => x.disabled = false); if (q.ok && q.d === 'ok') show(c); else $('oops').textContent = q.ok ? 'You don\'t have that colour.' : MX.why(q);
+    }; return b;
+  }));
+  const left = Object.keys(MX.INKS).filter(c => !have.includes(c)); more.replaceChildren(...left.map(c => chip(c, 'div'))); at.querySelector('details').hidden = !left.length;
+  show(now); at.hidden = false;
 }
 // how to get each flair, shown for all of them. The rules themselves are in flairs.sql: change both
 const HOW = { top1: 'Be first on the leaderboard. Only one player has it at a time, and it always shows next to your other flairs.', top2: 'Be second on the leaderboard. Only one player has it at a time.', top3: 'Be third on the leaderboard. Only one player has it at a time.', dev: 'For the Mystix team only. It always shows, next to any other flair they pick.', vip: 'Do the four goals on the VIP page. It lasts two weeks, and you can earn it again when it runs out.', new: 'Every new account has it for its first 14 days.', winner: 'Beat the final boss in round 9.',
@@ -301,7 +318,7 @@ async function player() {
   box.innerHTML = '<h1></h1><p class="tx" role="status">One moment...</p>'; const h1 = box.querySelector('h1'), p = box.querySelector('p'); h1.textContent = SEEN;
   const k = MX.user ? await MX.token() : null, r = await MX.rpc('mx_page', { p_name: SEEN }, k || undefined);
   if (!r.ok || !r.d) { p.textContent = r.ok ? 'There is no player with this name.' : MX.why(r); return; }
-  const f = MX.face(r.d.pic, r.d.name); f.classList.add('big'); box.prepend(f); h1.textContent = r.d.name; document.title = r.d.name + ' - Mystix.games';
+  const f = MX.face(r.d.pic, r.d.name); f.classList.add('big'); box.prepend(f); { const s = document.createElement('span'); s.textContent = r.d.name; h1.replaceChildren(MX.paint(s, r.d.name)); } document.title = r.d.name + ' - Mystix.games';
   MX.tags(r.d.flair).forEach(t => h1.append(' ', t)); p.remove();
   const d = r.d, add = (tag, text, cls) => { const x = document.createElement(tag); if (text) x.textContent = text; if (cls) x.className = cls; box.append(x); return x; };
   if (d.about) add('p', d.about, 'about');

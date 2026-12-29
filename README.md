@@ -12,6 +12,8 @@ Plain files, no build step. Open `index.html` to view it.
 - **Add a game:** copy the game card in `play.html` (marked with a comment), then change its picture, name, line, tags and link.
 - **Contact messages** are saved in the `messages` table in Supabase (rules in `.github/server/contact.sql`). To also get them by email, make a free Web3Forms access key for support@mystix.games and paste it into `KEY` in `site.js`.
 
+- **Name colours** come from the game's save, and a choice on the profile page is kept in `inks` (`names.sql`). Without those rules on the server the pages work as before, only without colours.
+
 ## Database rules
 `.github/server/` holds the database rules (SQL) that are live. Don't run them on the live database without checking first. `.github/tools/` holds the scripts that make the achievement list, icons and pictures from the game's files.
 
