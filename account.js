@@ -49,7 +49,7 @@ const MX = (() => {
     const link = (t, h) => { const a = document.createElement('a'); a.textContent = t; a.href = 'account.html#' + h; return a; };
     if (!user) return box.replaceChildren(link('Register', 'register'), link('Log In', 'login'));
     const n = link('', 'profile'), b = document.createElement('button');
-    n.className = 'me'; n.title = 'Your profile'; n.setAttribute('aria-label', `Your profile, ${user.name}`); n.append(face()); b.textContent = 'Log Out'; b.onclick = leave; box.replaceChildren(n, b);
+    n.className = 'me'; n.title = 'Your profile'; n.setAttribute('aria-label', `Your profile, ${user.name}`); n.append(face()); b.textContent = 'Log Out'; b.onclick = leave; box.replaceChildren(...(user.team && !document.body.dataset.admin ? [Object.assign(link('Admin', ''), { href: 'admin.html' })] : []), n, b);
   }
   async function enter(s, until = 0) {
     const r = await rpc('mx_me', { p_game: 'witches-and-wizards' }, s.access_token);
@@ -82,7 +82,9 @@ const MX = (() => {
     weak_password: 'That password is not strong enough. Use 8 characters or more, with a small letter, a capital letter, a number and a symbol.',
     email_address_invalid: 'That email address does not work. Check it for typos.', validation_failed: 'That email address does not work. Check it for typos.',
     user_banned: 'This account is blocked.', signup_disabled: 'New accounts are closed right now.' };
-  const why = r => SAY[r.code] || (r.status === 429 ? SAY.over_request_rate_limit : 'Something went wrong. Please try again in a moment.');
+  // the mail service is down: the server answers 500 with "Error sending ..."
+  const noMail = r => r.status >= 500 && /sending|email/i.test(String(r.d?.msg || r.d?.message || ''));
+  const why = r => SAY[r.code] || (noMail(r) ? 'The email could not be sent. That is a problem on our side, not with your address. Please try again later.' : '') || (r.status === 429 ? SAY.over_request_rate_limit : 'Something went wrong. Please try again in a moment.');
   // flairs: the coloured tags. The names here match flairs.sql
   const FLAIRS = { vip: 'VIP', new: 'New!', winner: 'Winner', p1: 'Prestige 1', p2: 'Prestige 2', p3: 'Prestige 3', collector: 'Collector', wild: 'Wild ASF!', stargazer: "Stargazer", intothevoid: "Voidwalker", unstoppable: "Unstoppable", bossofbosses: "Boss of Bosses", extrememeasures: "Extreme", jackofalltrades: "Jack of All", masterstrategist: "Master Strategist", abovedog: "Abovedog", whosthefinalboss: "Final Boss", enlightened: "Enlightened", medalist: "Medalist", flawless: "Flawless", finalefury: "Finale Fury", laststanding: "Last One Standing", grandduelist: "Grand Duelist", top1: '#1 🏆', top2: '#2 🥈', top3: '#3 🥉', dev: 'Mystix Developer' };
   const tag = f => { if (!Object.hasOwn(FLAIRS, f || '')) return null; const s = document.createElement('span'); s.className = 'flair f-' + f; s.textContent = `[${FLAIRS[f]}]`; return s; };
@@ -103,9 +105,26 @@ const MX = (() => {
     for (const [k, els] of L) { inks.set(k, r.d[k] || ''); els.forEach(e => dye(e, r.d[k])); }
   }
   const setInk = (name, k) => inks.set(name.toLowerCase(), k);
+  // a question in a window. Answers with true or false. fields: extra lines inside, and then it answers with what read() gives
+  function sure(title, text, yes = 'Yes', no = 'Cancel', fields, read) {
+    return new Promise(done => {
+      const d = document.createElement('dialog'), h = document.createElement('p'), b = document.createElement('b'), p = document.createElement('p'), f = document.createElement('form'), y = document.createElement('button'), n = document.createElement('button');
+      d.className = 'sure'; b.textContent = title; h.append(b); p.textContent = text; f.method = 'dialog'; y.className = 'go'; y.value = 'yes'; y.textContent = yes; n.className = 'link'; n.value = ''; n.textContent = no;
+      f.append(...(fields || []), y, ...(no ? [n] : [])); d.append(h, p, f); document.body.append(d);
+      d.addEventListener('close', () => { const ok = d.returnValue === 'yes', v = ok && read ? read() : ok; d.remove(); done(v); }); d.showModal(); y.focus();
+    });
+  }
+  // how long: days, hours, minutes and seconds, typed as numbers. Answers with seconds
+  function span(title, yes) {
+    const w = document.createElement('div'), L = [['Days', 0, 86400], ['Hours', 0, 3600], ['Minutes', 15, 60], ['Seconds', 0, 1]].map(([t, v, k]) => { const l = document.createElement('label'), i = document.createElement('input'); i.inputMode = 'numeric'; i.maxLength = 4; i.value = v; i.oninput = () => i.value = i.value.replace(/\D/g, ''); l.append(t, i); w.append(l); return [i, k]; });
+    w.className = 'span'; return sure(title, 'For how long?', yes, 'Cancel', [w], () => L.reduce((a, [i, k]) => a + (+i.value || 0) * k, 0));
+  }
+  const long = s => [['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]].map(([n, k]) => { const v = Math.floor(s / k); s %= k; return v ? `${v} ${n}${v > 1 ? 's' : ''}` : ''; }).filter(Boolean).join(' ');
+  const left = t => { let s = Math.max(0, Math.ceil((new Date(t) - Date.now()) / 1000)); const d = Math.floor(s / 86400), h = Math.floor((s %= 86400) / 3600), m = Math.floor((s %= 3600) / 60); return `${d ? d + 'd ' : ''}${d || h ? h + 'h ' : ''}${m}m ${s % 60}s`; };
+  const when = t => new Date(t).toDateString() === new Date().toDateString() ? new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   // a player's name that opens their profile in a new tab
   const who = name => { const b = document.createElement('b'), a = document.createElement('a'); a.className = 'who'; a.textContent = name; a.href = 'account.html?player=' + encodeURIComponent(name); a.target = '_blank'; a.rel = 'noopener'; a.title = `See ${name}'s profile`; b.append(paint(a, name)); return b; };
   const wear = pic => { keep({ ...user, pic }); draw(); };
   search();
-  return { req, rpc, token, enter, face, wear, INKS, dye, paint, setInk, FLAIRS, tag, tags, who, why, now, get user() { return user; } };
+  return { req, rpc, token, enter, face, wear, INKS, dye, paint, setInk, FLAIRS, tag, tags, who, why, noMail, sure, span, long, left, when, now, get user() { return user; } };
 })();

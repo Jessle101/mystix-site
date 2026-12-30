@@ -7,10 +7,10 @@
 <meta name="description" content="Play Witches and Wizards in your browser and read player reviews.">
 <meta name="theme-color" content="#5a2f1a">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=1.8">
+<link rel="stylesheet" href="style.css?v=1.36">
 </head>
 <body>
-<nav aria-label="Main"><a class="logo" href="index.html">Mystix.games</a><a href="play.html" class="on" aria-current="page">Play</a><a href="vip.html">VIP</a><a href="leaderboard.html">Leaderboard</a><a href="contact.html">Contact</a><span id="acct"></span></nav>
+<nav aria-label="Main"><a class="logo" href="index.html">Mystix.games</a><a href="play.html" class="on" aria-current="page">Play</a><a href="vip.html">VIP</a><a href="leaderboard.html">Leaderboard</a><a href="friends.html">Friends</a><a href="contact.html">Contact</a><span id="acct"></span></nav>
 <main class="gp">
 <div class="top"><button id="full" aria-label="Full screen"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Full screen</span></button><h1>Witches and Wizards</h1></div>
 <div class="game" id="wrap">
@@ -49,15 +49,7 @@
 </form>
 </section>
 <section class="c rev talk" id="talk" aria-labelledby="ct">
-<h2 id="ct">Live chat</h2>
-<form id="dob" hidden>
-<label for="born">Your date of birth</label>
-<div class="row"><input id="born" inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10" autocomplete="off" aria-describedby="means"><button class="go">Continue</button></div>
-<p id="means" role="status" hidden></p>
-<p class="bad scare"><b>WARNING</b> Lying about your age can result in a permanent account ban. You will lose <b>ALL</b> in-game progress if banned.</p>
-<p class="tiny">Saved to your account for good, so check it first. Other players can't see it.</p>
-<p class="note bad" id="oops" role="alert" hidden></p>
-</form>
+<h2 id="ct">Global Chat</h2>
 <div id="log" role="log" aria-label="Chat messages" tabindex="0"></div>
 <p id="empty">Loading...</p>
 <p id="join" hidden></p>
@@ -76,8 +68,8 @@
 </div>
 </main>
 <footer>Mystix Games</footer>
-<script src="account.js?v=1.8"></script>
-<script src="game.js?v=1.8"></script>
-<script src="chat.js?v=1.8"></script>
+<script src="account.js?v=1.36"></script>
+<script src="game.js?v=1.36"></script>
+<script src="chat.js?v=1.36"></script>
 </body>
 </html>

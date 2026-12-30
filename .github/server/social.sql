@@ -251,7 +251,27 @@ begin
   return case when exists (select 1 from public.dm_reports where message = p_id and reporter = me) then 'ok' else 'gone' end;
 end $$;
 
-revoke execute on function public.mx_born_ok(date), public.mx_age(date), public.ww_new_player(), public.ww_claim(text,date), public.mx_mod(uuid), public.mx_dm_ok(uuid), public.mx_dm_pair(uuid,uuid), public.mx_chat_state(uuid), public.mx_chat(text,bigint,bigint), public.mx_say(text,text),
+-- ---------- the admin page of the website: only for the Mystix team, and only to look at. No dates of birth, no private messages ----------
+create or replace function public.mx_admin(p_text text default '', p_skip integer default 0) returns json language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := auth.uid(); t text := lower(btrim(coalesce(p_text, ''))); l json; n bigint;
+begin
+  if me is null or not public.mx_team(me) then raise exception 'not allowed'; end if;
+  select count(*) into n from public.players p join auth.users u on u.id = p.id where t = '' or position(t in p.key) > 0 or position(t in lower(u.email)) > 0;
+  select coalesce(json_agg(x order by x.joined desc, x.name), '[]'::json) into l from (select p.name, u.email, u.created_at as joined, greatest(u.last_sign_in_at, s.at, o.at) as seen, public.mx_played(p.id) as played,
+      case when public.mx_team(p.id) then 'team' when exists (select 1 from public.mods m where m.player = p.id) then 'mod' else '' end as role,
+      case when c.banned then 'always' when c.banned_until > now() then to_json(c.banned_until) #>> '{}' end as ban, case when c.muted_until > now() then c.muted_until end as mute
+    from public.players p join auth.users u on u.id = p.id left join public.saves s on s.id = p.id left join public.around o on o.player = p.id left join public.chat_people c on c.player = p.id
+    where t = '' or position(t in p.key) > 0 or position(t in lower(u.email)) > 0 order by u.created_at desc, p.name offset greatest(coalesce(p_skip, 0), 0) limit 50) x;
+  return json_build_object('found', n, 'list', l, 'totals', json_build_array(
+    json_build_array('Players', (select count(*) from public.players)), json_build_array('New in 7 days', (select count(*) from public.players p join auth.users u on u.id = p.id where u.created_at > now() - interval '7 days')),
+    json_build_array('In the game now', (select count(*) from public.around where at > now() - interval '50 seconds')), json_build_array('Played in 24 hours', (select count(*) from public.saves where at > now() - interval '1 day')),
+    json_build_array('Played in 7 days', (select count(*) from public.saves where at > now() - interval '7 days')), json_build_array('Hours played', (select coalesce(sum(public.mx_played(id)), 0) / 3600 from public.players)),
+    json_build_array('Friendships', (select count(*) / 2 from public.friends)), json_build_array('Global Chat messages', (select count(*) from public.chat)),
+    json_build_array('Reported messages', (select count(*) from public.chat_reports) + (select count(*) from public.dm_reports)), json_build_array('Muted or banned', (select count(*) from public.chat_people where banned or banned_until > now() or muted_until > now())),
+    json_build_array('Reviews', (select count(*) from public.reviews)), json_build_array('Contact messages to answer', (select count(*) from public.messages where not done))));
+end $$;
+
+revoke execute on function public.mx_admin(text,integer), public.mx_born_ok(date), public.mx_age(date), public.ww_new_player(), public.ww_claim(text,date), public.mx_mod(uuid), public.mx_dm_ok(uuid), public.mx_dm_pair(uuid,uuid), public.mx_chat_state(uuid), public.mx_chat(text,bigint,bigint), public.mx_say(text,text),
   public.mx_hush(bigint,text,bigint), public.mx_set_mod(text,boolean), public.mx_friends(), public.mx_friend(text,text), public.mx_battle(text,text), public.mx_battle_done(text), public.mx_ping(jsonb,boolean), public.mx_dms(text,bigint,bigint), public.mx_dm(text,text), public.mx_dm_report(bigint) from public, anon, authenticated;
-grant execute on function public.mx_age(date), public.ww_claim(text,date), public.mx_chat(text,bigint,bigint), public.mx_say(text,text), public.mx_hush(bigint,text,bigint), public.mx_set_mod(text,boolean), public.mx_friends(), public.mx_friend(text,text),
+grant execute on function public.mx_admin(text,integer), public.mx_age(date), public.ww_claim(text,date), public.mx_chat(text,bigint,bigint), public.mx_say(text,text), public.mx_hush(bigint,text,bigint), public.mx_set_mod(text,boolean), public.mx_friends(), public.mx_friend(text,text),
   public.mx_battle(text,text), public.mx_battle_done(text), public.mx_ping(jsonb,boolean), public.mx_dms(text,bigint,bigint), public.mx_dm(text,text), public.mx_dm_report(bigint) to authenticated;

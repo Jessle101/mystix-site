@@ -25,6 +25,33 @@ function screen(title, text, fields, yes, go, links = []) {
   if (matchMedia('(hover:hover)').matches) box.querySelector('input')?.focus();
 }
 const mail = () => { const m = $('em').value.trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m) ? m : ''; };
+// the date of birth: dd/mm/yyyy, the same in every browser. The slashes come by themselves, and the date is repeated in words. The server has the same limits: 4 to 125 years
+const BORN = field('dob', 'Date of birth', 'text', 'inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10" autocomplete="bday"', "Other players can't see it. You can't change it later, so check it.");
+const bornIs = t => { const [, d, m, y] = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t.trim()) || [], q = new Date(Date.UTC(y, m - 1, d)); return y && +y > 999 && q.getUTCMonth() === m - 1 && q.getUTCDate() === +d ? q : null; };
+const yearsOf = q => { const n = new Date(); let a = n.getFullYear() - q.getUTCFullYear(); if (n.getMonth() < q.getUTCMonth() || (n.getMonth() === q.getUTCMonth() && n.getDate() < q.getUTCDate())) a--; return a; };
+function bornUp() {
+  const i = $('dob'), w = $('dob_h'), first = w.textContent;
+  i.addEventListener('input', e => {
+    if (i.selectionStart === i.value.length && !e.inputType?.startsWith('delete')) i.value = i.value.replace(/[^\d/]/g, '').replace(/^(\d{2})(?=\d|$)/, '$1/').replace(/^(\d{1,2}\/\d{2})(?=\d|$)/, '$1/').replace(/\/{2,}/g, '/').slice(0, 10);
+    const q = bornIs(i.value); w.textContent = q ? q.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : first;
+  });
+}
+function badBorn() { const q = bornIs($('dob').value), a = q && yearsOf(q); return !q ? 'Enter your full date of birth as dd/mm/yyyy.' : a < 0 ? 'That date of birth is in the future.' : a > 125 ? 'That date of birth is too long ago. Check the year.' : ''; }
+// 3 or younger, and 100 or older, are asked again. Answers with the date for the server, or nothing when it has to be typed again
+async function bornSure() {
+  const q = bornIs($('dob').value), a = yearsOf(q), day = q.toISOString().slice(0, 10); if (a > 3 && a < 100) return day;
+  const yes = await MX.sure('Are you sure?', "Are you sure that's your correct date of birth?", `Yes, I'm ${a}`, 'No, change it'); if (yes && a > 99) return day;
+  if (yes) await MX.sure('Yeah totally… Haha', 'Now enter your real date of birth.', 'OK', '');
+  const i = $('dob'); if (i) { i.value = ''; i.dispatchEvent(new Event('input')); i.focus(); }
+}
+// for an account from before Version 1.36
+function born() {
+  screen('Your Date of Birth', 'Your account needs it for the game, Global Chat and messages. Lying about your age can result in a permanent account ban.', BORN, 'Save', async () => {
+    const e = badBorn(); if (e) return e; const day = await bornSure(); if (!day) return 'Enter your correct date of birth.';
+    const k = await MX.token(), r = k ? await MX.rpc('mx_age', { p_dob: day }, k) : { code: 'offline' }; if (!r.ok) return MX.why(r);
+    if (r.d === 'bad') return 'That date does not look right. Please check it.'; location.href = 'witches-and-wizards.html';
+  }); bornUp();
+}
 const EASY = /^(.)\1*$|^(password|passwort|qwerty|qwertyuiop|letmein|iloveyou|welcome|abc|asdfghjkl|admin)?[0-9!]*$/i;
 function badPass(not = []) {
   const p = $('p1').value;
@@ -44,22 +71,24 @@ async function finish(s) {
 const NAME = { ok: 'Valid username', bad: 'Invalid username', taken: 'Sorry, this username has already been taken' };
 function register() {
   screen('Register', 'One account for Mystix and Witches and Wizards. If you already have one in the game, log in with it.',
-    field('nm', 'Username', 'text', 'autocomplete="username" maxlength="15"', '3 to 15 characters: letters, numbers and one space').replace('</div>', '<p id="named" role="status"></p></div>') + EMAIL + NEW + '<p class="tx small">If too few players are online, multiplayer may use bots that appear under a real player\'s name, picture and flair. By creating an account you agree that yours can be used this way. You can opt out at any time in your profile settings.</p>', 'Create account', async () => {
+    field('nm', 'Username', 'text', 'autocomplete="username" maxlength="15"', '3 to 15 characters: letters, numbers and one space').replace('</div>', '<p id="named" role="status"></p></div>') + EMAIL + BORN + NEW + '<p class="tx small">If too few players are online, multiplayer may use bots that appear under a real player\'s name, picture and flair. By creating an account you agree that yours can be used this way. You can opt out at any time in your profile settings.</p>', 'Create account', async () => {
       const n = $('nm').value.normalize('NFC').trim(), m = mail();
       if (n.length < 3) return NAME.bad;
       if (!m) return 'Enter your full email address.';
-      const e = badPass([n.toLowerCase(), m, m.split('@')[0]]); if (e) return e;
+      const e = badBorn() || badPass([n.toLowerCase(), m, m.split('@')[0]]); if (e) return e;
       const p = $('p1').value, q = await MX.rpc('ww_name_state', { p_name: n, p_email: m });
       if (!q.ok) return MX.why(q);
       if (q.d !== 'ok') return NAME[q.d] || NAME.bad;
+      const dob = await bornSure(); if (!dob) return 'Enter your correct date of birth.';
       const ticket = [...crypto.getRandomValues(new Uint8Array(20))].map(x => x.toString(16).padStart(2, '0')).join('');
-      const r = await MX.req('/auth/v1/signup', { email: m, password: p, data: { username: n, ticket } });
+      const r = await MX.req('/auth/v1/signup', { email: m, password: p, data: { username: n, ticket, dob } });
       if (['user_already_exists', 'email_exists'].includes(r.code) || r.ok && r.d?.identities?.length === 0) return 'This email already has an account. Log in instead.';
-      if (!r.ok) return r.status === 500 ? 'The code could not be sent. Please try again in a moment.' : MX.why(r);
-      pw = p; keepWait({ email: m, name: n, ticket, sent: MX.now() });
+      if (!r.ok) return MX.noMail(r) ? 'Your account was not created, because the email with your code could not be sent. That is a problem on our side. Your username and email are still free, so please try again later.' : MX.why(r);
+      pw = p; keepWait({ email: m, name: n, ticket, dob, sent: MX.now() });
       if (r.d?.access_token) return finish(r.d);
       code();
     }, [['I already have an account', () => go('login')]]);
+  bornUp();
   // says while typing whether the username can be used, a moment after the last key
   const nm = $('nm'), out = $('named'); let late = 0;
   nm.addEventListener('input', () => {
@@ -101,7 +130,7 @@ function code(lost) {
       session = r.d; if (lost) return void fresh();
       // someone else had begun a sign-up with this email: the name and the password become yours
       if (w.ticket && session.user?.user_metadata?.ticket !== w.ticket) {
-        const q = await MX.rpc('ww_claim', { p_name: w.name }, session.access_token); if (!q.ok) return MX.why(q);
+        const q = await MX.rpc('ww_claim', { p_name: w.name, ...(w.dob ? { p_dob: w.dob } : {}) }, session.access_token); if (!q.ok) return MX.why(q);
         if (!pw) return void fresh();
         const z = await MX.req('/auth/v1/user', { password: pw }, { token: session.access_token, method: 'PUT' });
         if (!z.ok && z.code !== 'same_password') return void fresh();
@@ -334,6 +363,6 @@ async function player() {
   }
   add('h2', 'Achievements'); const won = d.ach.filter(([id]) => Object.hasOwn(ACH, id)); if (won.length) add('ul', '', 'acts').append(...won.map(x => medal(...x))); else add('p', 'None to show yet.');
 }
-const show = () => SEEN ? player() : MX.user ? profile() : wait ? code() : location.hash === '#register' ? register() : login();
+const show = () => SEEN ? player() : MX.user ? location.hash === '#born' ? born() : profile() : wait ? code() : location.hash === '#register' ? register() : login();
 const go = h => location.hash === '#' + h ? show() : location.hash = h;
 addEventListener('hashchange', show); show();

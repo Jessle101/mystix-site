@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin - Mystix.games</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#5a2f1a">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css?v=1.36">
+</head>
+<body data-admin="1">
+<nav aria-label="Main"><a class="logo" href="index.html">Mystix.games</a><a href="play.html">Play</a><a href="vip.html">VIP</a><a href="leaderboard.html">Leaderboard</a><a href="friends.html">Friends</a><a href="contact.html">Contact</a><span id="acct"></span></nav>
+<main class="gp"><h1>Admin</h1><p class="note" id="told" role="status">Loading...</p>
+<div id="all" class="adm" hidden><dl class="tot" id="tot"></dl>
+<section class="c"><div class="hdr"><h2 id="cnt">Players</h2><input id="q" type="search" maxlength="60" autocomplete="off" placeholder="Search a name or email" aria-label="Search a name or email"></div>
+<div class="wide"><table><thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Last seen</th><th>Play time</th><th>Chat</th></tr></thead><tbody id="rows"></tbody></table></div><button class="go" id="more" hidden>Load more</button></section></div></main>
+<footer>Mystix Games</footer>
+<script src="account.js?v=1.36"></script>
+<script src="admin.js?v=1.36"></script>
+</body>
+</html>
