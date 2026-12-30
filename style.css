@@ -142,3 +142,4 @@ dialog.sure{border:0;border-radius:18px;padding:24px;max-width:min(440px,calc(10
 iframe.check{border:0;width:100%;min-width:260px;height:80px;display:block}
 .adm section.c{padding:20px 24px;box-sizing:border-box}@media(max-width:700px){.adm section.c{padding:14px}}.rep .go{justify-self:start;width:auto}
 #out a{color:#ffcf4a;font-weight:700}
+@media(min-width:701px) and (max-width:1240px){nav{flex-wrap:wrap;gap:6px;padding-left:20px;padding-right:20px}nav a{padding:0 9px;font-size:16px}nav .logo{font-size:23px}#find input{width:130px}#acct{margin-left:auto;padding:0;border:0}}
