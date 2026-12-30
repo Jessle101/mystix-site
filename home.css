@@ -34,3 +34,5 @@ main.home{padding:16px 14px 8px;justify-content:flex-start}
 .ace .ix{display:none}.court{grid-row:1/3;min-height:128px}.ace h1{font-size:25px}.ace .ln{font-size:16px}.ace .go{min-height:48px;font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){.ace{transition:none}}
+/* the small links under the socials */
+footer .law{display:flex;justify-content:center;flex-wrap:wrap;gap:0 6px;font-size:14px}footer .law a{padding:10px;color:#c3cbc7;font-weight:400}
