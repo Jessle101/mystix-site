@@ -166,7 +166,7 @@ iframe.check{border:0;width:100%;min-width:260px;height:80px;display:block}
 @media(max-width:700px){.tuck{gap:2px 6px;margin:0 8px}.home .tuck{gap:0;margin:0}.home .tuck{margin-top:14px}.tuck a{gap:0 4px;padding:6px 5px;background:none;box-shadow:none}.tuck a b,.tuck svg{color:#ffcf4a}.tuck b{font-size:16px}.tuck svg{width:19px;height:19px}.tuck span{display:none}.tuck .on{background:#0004}}
 @media(prefers-reduced-motion:reduce){.tuck a,.tuck span{transition:none}}
 /* above the reviews on the game page */
-.get{display:flex;align-items:center;justify-content:center;gap:10px;width:auto;max-width:100%}.get img{border-radius:6px}
+.get{display:flex;align-items:center;justify-content:center;gap:10px;width:auto;max-width:100%}
 /* the links at the bottom of every page */
 footer .soc{display:flex;justify-content:center;flex-wrap:wrap;gap:0 8px}footer .soc a{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 10px;color:#fff;font-weight:700}
 .with{display:grid;gap:8px}.with p{margin:0;text-align:center;color:#5f594c}.with button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border:2px solid #cdbf9c;border-radius:12px;background:#fff;color:#1c1c1c;font:700 18px "Zilla Slab",Georgia,serif;cursor:pointer}.with button:hover{background:#f3e6c4}
