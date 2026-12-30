@@ -72,21 +72,6 @@ const MX = (() => {
   }
   addEventListener('storage', e => { if (e.key === STORE || e.key === null) { user = read(); draw(); dispatchEvent(new Event('mx-account')); } });
   draw();
-  // the player search in the top bar of every page
-  function search() {
-    const acct = document.getElementById('acct'); if (!acct) return;
-    const f = document.createElement('form'), i = document.createElement('input'), out = document.createElement('div'); let late = 0, last = '';
-    f.id = 'find'; f.setAttribute('role', 'search'); i.type = 'search'; i.placeholder = 'Find a player'; i.maxLength = 30; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Find a player'); out.hidden = true; out.setAttribute('role', 'status'); f.append(i, out); acct.before(f);
-    const look = async () => {
-      const t = i.value.trim(); last = t; if (t.length < 2) { out.hidden = true; return; }
-      const r = await rpc('mx_find', { p_text: t }); if (last !== t) return;
-      out.replaceChildren(...(r.ok && r.d.length ? r.d.map(p => { const a = document.createElement('a'); a.href = 'account.html?player=' + encodeURIComponent(p.name); const s = document.createElement('span'); s.textContent = p.name; a.append(face(p.pic, p.name), paint(s, p.name)); return a; }) : [r.ok ? 'No player found.' : why(r)])); out.hidden = false;
-    };
-    i.addEventListener('input', () => { clearTimeout(late); late = setTimeout(look, 300); });
-    f.addEventListener('submit', async e => { e.preventDefault(); clearTimeout(late); await look(); const a = [...out.querySelectorAll('a')]; (a.find(x => x.lastChild.textContent.toLowerCase() === last.toLowerCase()) || (a.length === 1 && a[0]))?.click?.(); });
-    addEventListener('click', e => { if (!f.contains(e.target)) out.hidden = true; }); f.addEventListener('keydown', e => { if (e.key === 'Escape') out.hidden = true; }); i.addEventListener('focus', () => { if (out.childNodes.length && i.value.trim().length > 1) out.hidden = false; });
-  }
-
   const SAY = { captcha_failed: 'The security check did not finish. Please try again.', same_password: 'That is already your password.', email_exists: 'Another account already uses that email.', offline: 'No connection. Check your internet and try again.', invalid_credentials: 'Wrong email or password.', otp_expired: 'That code is wrong or too old. Check it, or send a new one.',
     over_email_send_rate_limit: 'An email was just sent. Wait a minute, then try again.', over_request_rate_limit: 'Too many tries. Wait a few minutes, then try again.',
     weak_password: 'That password is not strong enough. Use 8 characters or more, with a small letter, a capital letter, a number and a symbol.',
@@ -135,6 +120,5 @@ const MX = (() => {
   // a player's name that opens their profile in a new tab
   const who = name => { const b = document.createElement('b'), a = document.createElement('a'); a.className = 'who'; a.textContent = name; a.href = 'account.html?player=' + encodeURIComponent(name); a.target = '_blank'; a.rel = 'noopener'; a.title = `See ${name}'s profile`; b.append(paint(a, name)); return b; };
   const wear = pic => { keep({ ...user, pic }); draw(); };
-  search();
   return { req, auth, rpc, token, enter, face, wear, INKS, dye, paint, setInk, FLAIRS, tag, tags, who, why, noMail, sure, span, long, left, when, now, get user() { return user; } };
 })();

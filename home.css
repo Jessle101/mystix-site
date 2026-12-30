@@ -1,5 +1,5 @@
 /* the home page: the trailer and the game card, side by side and the same size */
-main.home{padding-block:28px 12px;gap:0}
+main.home{position:relative;overflow-x:clip;padding-block:28px 12px;gap:0}
 .pair{--h:clamp(430px,calc(100vh - 166px),820px);--h:clamp(430px,calc(100svh - 166px),820px);display:flex;justify-content:center;gap:clamp(20px,3vw,44px)}
 .reel,.ace{position:relative;height:var(--h);width:calc((var(--h) - 20px)*9/16 + 20px);flex:none;border-radius:20px;background:#fffdf6;box-shadow:0 2px 0 #cdbf9c,0 18px 40px #0009}
 .reel{padding:10px}
@@ -22,20 +22,6 @@ main.home{padding-block:28px 12px;gap:0}
 .ace .tx{display:grid;gap:4px}.ace h1{font-size:clamp(26px,calc(var(--h)*.05),38px);color:#a3213a;text-wrap:balance}.ace .ln{font-size:18px;line-height:1.3}
 .ace .go{min-height:56px;font-size:23px}.ace:hover .go{background:#ffdf85}
 
-/* the other two cards wait at the edge of the table and slide out when pointed at */
-.tuck a{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 10px;background:#fffdf6;color:#1c1c1c;text-decoration:none;line-height:1.2;box-shadow:0 6px 16px #0007}
-.tuck svg{color:#a3213a}.tuck b{color:#a3213a;font-size:18px}.tuck span{grid-column:2;font-size:16px}
-@media(min-width:1101px){
-.tuck{position:absolute;right:0;top:50%;display:grid;gap:12px;justify-items:end}
-main.home{position:relative;overflow-x:clip}
-.tuck a{width:236px;min-height:64px;padding:8px 12px;border-radius:12px 0 0 12px;transform:translateX(118px);transition:transform .2s}
-.tuck a:hover,.tuck a:focus-visible{transform:none}
-.tuck span{opacity:0;height:0;white-space:nowrap;transition:opacity .2s}.tuck a:hover span,.tuck a:focus-visible span{opacity:1;height:auto}
-.tuck{transform:translateY(-50%)}.tuck a{align-content:center}
-}
-@media(max-width:1100px){
-.tuck{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:24px}.tuck a{padding:9px 16px 9px 12px;min-height:44px;border-radius:12px}
-}
 @media(min-width:701px) and (max-width:1100px){.pair{--h:min(clamp(430px,calc(100svh - 250px),820px),calc((50vw - 34px)*16/9))}}
 /* on a phone the trailer keeps its size and the card lies right under it */
 @media(max-width:700px){
@@ -43,6 +29,5 @@ main.home{padding:16px 14px 8px;justify-content:flex-start}
 .pair{--h:clamp(380px,calc(100svh - 372px),640px);flex-direction:column;align-items:center;gap:14px;width:100%}
 .ace{width:100%;max-width:420px;height:auto;display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px 14px;padding:12px;border-radius:16px}
 .ace .ix{display:none}.court{grid-row:1/3;min-height:128px}.ace h1{font-size:25px}.ace .ln{font-size:16px}.ace .go{min-height:48px;font-size:20px}
-.tuck{margin-top:16px}.tuck a{background:none;color:#fff;box-shadow:none}.tuck b,.tuck svg{color:#ffcf4a}.tuck span{display:none}
 }
-@media(prefers-reduced-motion:reduce){.ace,.tuck a,.tuck span{transition:none}}
+@media(prefers-reduced-motion:reduce){.ace{transition:none}}

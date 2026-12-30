@@ -7,10 +7,10 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#5a2f1a">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=1.362">
+<link rel="stylesheet" href="style.css?v=1.363">
 </head>
 <body data-admin="1">
-<nav aria-label="Main"><a class="logo" href="index.html">Mystix.games</a><a href="play.html">Play</a><a href="vip.html">VIP</a><a href="leaderboard.html">Leaderboard</a><a href="friends.html">Friends</a><a href="contact.html">Contact</a><span id="acct"></span></nav>
+<nav aria-label="Main"><a class="logo" href="index.html">Mystix.games</a><a href="play.html">Play</a><a href="leaderboard.html">Leaderboard</a><a href="contact.html">Contact</a><span id="acct"></span></nav>
 <main class="gp"><h1>Admin</h1><p class="note" id="told" role="status">Loading...</p>
 <div id="all" class="adm" hidden><dl class="tot" id="tot"></dl>
 <div class="tabs" role="group" aria-label="Sections"><button type="button" data-t="players" aria-pressed="true">Players</button><button type="button" data-t="reports" aria-pressed="false">Reports</button><button type="button" data-t="log" aria-pressed="false">Log</button><button type="button" data-t="team" aria-pressed="false">Admin chat</button></div>
@@ -19,8 +19,13 @@
 <section class="c" data-s="reports" hidden><div class="hdr"><h2>Reports</h2><label><input type="checkbox" id="old"> Show handled ones</label></div><div class="plist" id="reps"></div></section>
 <section class="c" data-s="log" hidden><h2>Log</h2><ul class="alog" id="alog"></ul><button class="go" id="lmore" hidden>Load more</button></section>
 <section class="c rev talk" data-s="team" hidden><h2>Admin chat</h2><p>Only the Mystix team can read this.</p><div id="log" role="log" aria-label="Admin chat" tabindex="0"></div><form id="tsay"><label for="line">Your message</label><div class="row"><input id="line" maxlength="1000" autocomplete="off" enterkeyhint="send"><button class="go" id="send">Send</button></div></form></section></div></main>
+<div class="tuck" role="navigation" aria-label="More">
+<a href="vip.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="display:block;flex:none;"><path d="M3 7l4.500 4L12 4l4.500 7L21 7l-1.800 11H4.800zM4.800 19.500h14.400V22H4.800z"/></svg><b>VIP</b><span>Earn the VIP flair</span></a>
+<a href="friends.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="display:block;flex:none;"><path d="M8.500 4a3.800 3.800 0 1 1 0 7.600 3.800 3.800 0 0 1 0-7.600zM1 20.500c0-4.200 3.200-7 7.500-7s7.500 2.800 7.500 7zM15.700 5a3.300 3.300 0 1 1 0 6.600 5.600 5.600 0 0 0 0-6.600zM18 20.500c0-2.700-.9-4.900-2.500-6.700 4.300-.6 7.500 2 7.500 6.700z"/></svg><b>Friends</b><span>Friends and messages</span></a>
+</div>
 <footer>Mystix Games</footer>
-<script src="account.js?v=1.362"></script>
-<script src="admin.js?v=1.362"></script>
+<script src="account.js?v=1.363"></script>
+<script src="search.js?v=1.363"></script>
+<script src="admin.js?v=1.363"></script>
 </body>
 </html>
