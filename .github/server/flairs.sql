@@ -25,7 +25,7 @@ begin
   select s.data::json into d from public.saves s where s.id = p_player;
   if json_typeof(d -> 'seen') = 'array' then select coalesce(array_agg(v), '{}') into seen from json_array_elements_text(d -> 'seen') v; end if;
   if public.mx_team(p_player) then r := r || 'dev'::text; end if;
-  if public.mx_team(p_player) or exists (select 1 from public.vip v where v.player = p_player and v.until > now()) then r := r || 'vip'::text; end if;
+  if exists (select 1 from public.vip v where v.player = p_player and v.until > now()) then r := r || 'vip'::text; end if;
   if exists (select 1 from auth.users u where u.id = p_player and u.created_at > now() - interval '14 days') then r := r || 'new'::text; end if;
   if exists (select 1 from unnest(array['hydra','puppetking','shades','kengreat']) b where (d #>> array['ui','fallen',b]) ~ '^[1-9]') then r := r || 'winner'::text; end if;
   foreach n in array array['1','2','3'] loop

@@ -1,9 +1,9 @@
 /* the home page: the trailer and the game card, side by side and the same size */
 main.home{position:relative;overflow-x:clip;padding-block:28px 12px;gap:0}
-.pair{--h:clamp(430px,calc(100vh - 206px),820px);--h:clamp(430px,calc(100svh - 206px),820px);display:flex;justify-content:center;gap:clamp(20px,3vw,44px)}
+.pair{--h:clamp(430px,calc(100vh - 204px),820px);--h:clamp(430px,calc(100svh - 204px),820px);display:flex;justify-content:center;gap:clamp(20px,3vw,44px)}
 .reel,.ace{position:relative;height:var(--h);width:calc((var(--h) - 20px)*9/16 + 20px);flex:none;border-radius:20px;background:#fffdf6;box-shadow:0 2px 0 #cdbf9c,0 18px 40px #0009}
 /* the small print under the trailer, as wide as the trailer */
-.film{flex:none;width:calc((var(--h) - 20px)*9/16 + 20px)}.fine{margin:8px 4px 0;font-size:12px;line-height:1.3;color:#d3d7d5;text-align:center;text-wrap:balance}.reel[hidden]+.fine,.film:has(.reel[hidden]){display:none}
+.film{flex:none;width:calc((var(--h) - 20px)*9/16 + 20px)}.fine{position:relative;z-index:1;margin:8px 4px 0;font-size:12px;line-height:1.3;color:#d3d7d5;text-align:center;text-wrap:balance}.reel[hidden]+.fine,.film:has(.reel[hidden]){display:none}
 .reel{padding:10px}
 .reel video{display:block;width:100%;height:100%;object-fit:cover;border-radius:12px;background:#1a1226;cursor:pointer}
 .reel:fullscreen{width:100%;height:100%;padding:0;border-radius:0;background:#000}.reel:fullscreen video{object-fit:contain;border-radius:0}
@@ -24,11 +24,11 @@ main.home{position:relative;overflow-x:clip;padding-block:28px 12px;gap:0}
 .ace .tx{display:grid;gap:4px}.ace h1{font-size:clamp(26px,calc(var(--h)*.05),38px);color:#a3213a;text-wrap:balance}.ace .ln{font-size:18px;line-height:1.3}
 .ace .go{min-height:56px;font-size:23px}.ace:hover .go{background:#ffdf85}
 
-@media(min-width:701px) and (max-width:1100px){.pair{--h:min(clamp(430px,calc(100svh - 290px),820px),calc((50vw - 34px)*16/9))}}
+@media(min-width:701px) and (max-width:1100px){.pair{--h:min(clamp(430px,calc(100svh - 278px),820px),calc((50vw - 34px)*16/9))}}
 /* on a phone the trailer keeps its size and the card lies right under it */
 @media(max-width:700px){
 main.home{padding:16px 14px 8px;justify-content:flex-start}
-.pair{--h:clamp(380px,calc(100svh - 412px),640px);flex-direction:column;align-items:center;gap:14px;width:100%}
+.pair{--h:clamp(380px,calc(100svh - 398px),640px);flex-direction:column;align-items:center;gap:14px;width:100%}
 .ace{width:100%;max-width:420px;height:auto;display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px 14px;padding:12px;border-radius:16px}
 .ace .ix{display:none}.court{grid-row:1/3;min-height:128px}.ace h1{font-size:25px}.ace .ln{font-size:16px}.ace .go{min-height:48px;font-size:20px}
 }

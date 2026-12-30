@@ -9,7 +9,6 @@ function show(d) {
   row(3, d?.win ? 1 : 0, d?.win ? 'Done' : 'Not yet'); row(4, d?.review ? 1 : 0, d?.review ? 'Done' : 'Not yet');
   const s = el('state'), link = (x, h) => { const l = document.createElement('a'); l.textContent = x; l.href = h; return l; };
   if (!d) return s.replaceChildren(link('Log in', 'account.html?to=vip#login'), ' or ', link('register', 'account.html?to=vip#register'), ' to see your progress. It counts while you play logged in to the same account.');
-  if (d.team) return s.replaceChildren(`You're on the Mystix team, ${d.name}, so you always have VIP. `, link('Choose your flair', 'account.html#profile'));
   if (d.until) return s.replaceChildren(`You're VIP until ${new Date(d.until).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}, ${d.name}. `, link('Choose your flair', 'account.html#profile'));
   s.textContent = 'Your progress updates when the game saves online.';
 }
