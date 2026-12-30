@@ -73,7 +73,7 @@ const OTHERS = [['google', 'Google'], ['discord', 'Discord'], ['github', 'GitHub
 let offers = null;
 async function others() {
   const f = box.querySelector('form'), r = await (offers ||= MX.req('/auth/v1/settings', null, { method: 'GET' })), L = OTHERS.filter(([k]) => r.d?.external?.[k]); if (!r.ok) offers = null; if (!f.isConnected || !L.length) return;
-  const d = document.createElement('div'), p = document.createElement('p'); d.className = 'with'; p.textContent = 'or'; d.append(p, ...L.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `Continue with ${n}`; b.onclick = () => leaveFor(k); return b; })); f.after(d);
+  const d = document.createElement('div'), p = document.createElement('p'); d.className = 'with'; p.textContent = 'or'; d.append(p, ...L.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; const s = { google: 'google.png', github: 'github-dark.png' }[k]; if (s) { const i = new Image(20, 20); i.src = s; i.alt = ''; b.append(i); } b.append(`Continue with ${n}`); b.onclick = () => leaveFor(k); return b; })); f.after(d);
 }
 async function leaveFor(k) {
   const v = ab(crypto.getRandomValues(new Uint8Array(32))), c = ab(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))), to = new URLSearchParams(location.search).get('to');
