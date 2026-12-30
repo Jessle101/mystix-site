@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Friends - Mystix.games</title>
+<meta name="description" content="Your friends in Witches and Wizards: add players, accept requests and send messages.">
+<meta name="theme-color" content="#5a2f1a">
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="style.css?v=1.363">
+</head>
+<body>
+<nav aria-label="Main"><a class="logo" href="index.html">Mystix.games</a><a href="play.html">Play</a><a href="leaderboard.html">Leaderboard</a><a href="contact.html">Contact</a><span id="acct"></span></nav>
+<main class="gp"><h1>Friends</h1><p class="note" id="told" role="status" hidden></p><p id="out" hidden></p>
+<div class="pals" id="pals" hidden>
+<section class="c rev"><div class="hdr"><h2 id="cnt">Friends</h2><label for="sort">Sort by</label><select id="sort"></select></div><div id="list" class="plist"><p>Loading...</p></div></section>
+<div class="side">
+<section class="c rev talk" id="dm" hidden aria-labelledby="dmn"><div class="hdr"><h2 id="dmn"></h2><button type="button" class="link" id="dmx">Close</button></div><div id="log" role="log" aria-label="Messages" tabindex="0"></div><p id="empty"></p><form id="say"><label for="line">Your message</label><div class="row"><input id="line" maxlength="300" autocomplete="off" enterkeyhint="send"><button class="go" id="send">Send</button></div></form></section>
+<section class="c rev" id="inv" hidden><h2>Battle invites</h2><div class="plist"></div></section>
+<section class="c rev" id="req" hidden><h2>Requests</h2><div class="plist"></div></section>
+<section class="c rev talk"><h2><label for="add">Add a friend</label></h2><form id="look"><input id="add" type="search" maxlength="15" autocomplete="off" placeholder="Search a player's name"></form><div class="plist" id="found" role="status"></div><button type="button" class="link" id="unb" hidden></button></section>
+</div></div></main>
+<div class="tuck" role="navigation" aria-label="More">
+<a href="vip.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="display:block;flex:none;"><path d="M3 7l4.500 4L12 4l4.500 7L21 7l-1.800 11H4.800zM4.800 19.500h14.400V22H4.800z"/></svg><b>VIP</b><span>Earn the VIP flair</span></a>
+<a href="friends.html" class="on" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="display:block;flex:none;"><path d="M8.500 4a3.800 3.800 0 1 1 0 7.600 3.800 3.800 0 0 1 0-7.600zM1 20.500c0-4.200 3.200-7 7.500-7s7.500 2.800 7.500 7zM15.700 5a3.300 3.300 0 1 1 0 6.600 5.600 5.600 0 0 0 0-6.600zM18 20.500c0-2.700-.9-4.900-2.500-6.700 4.300-.6 7.500 2 7.500 6.700z"/></svg><b>Friends</b><span>Friends and messages</span></a>
+</div>
+<footer>Mystix Games</footer>
+<script src="practice.js"></script>
+<script src="account.js?v=1.363"></script>
+<script src="search.js?v=1.363"></script>
+<script src="friends.js?v=1.363"></script>
+</body>
+</html>
