@@ -2,7 +2,8 @@
 {
   const $ = id => document.getElementById(id), call = async (f, b = {}) => { const k = await MX.token(); return k ? MX.rpc(f, b, k) : { code: 'offline' }; };
   const tell = t => { $('told').textContent = t || ''; $('told').hidden = !t; };
-  const SORT = { medals: ['Medals', (a, b) => b.medals - a.medals || b.ach - a.ach], ach: ['Achievements', (a, b) => b.ach - a.ach || b.medals - a.medals], name: ['Name', () => 0], on: ['Online first', (a, b) => b.on - a.on || b.medals - a.medals], new: ['Newest', (a, b) => new Date(b.at) - new Date(a.at)] };
+  const rank = p => ({ on: 2, idle: 1 })[p.st] || 0, STATE = { on: 'Online', idle: 'Idle' };
+  const SORT = { medals: ['Medals', (a, b) => b.medals - a.medals || b.ach - a.ach], ach: ['Achievements', (a, b) => b.ach - a.ach || b.medals - a.medals], name: ['Name', () => 0], on: ['Online first', (a, b) => rank(b) - rank(a) || b.fav - a.fav || b.medals - a.medals], new: ['Newest', (a, b) => new Date(b.at) - new Date(a.at)] };
   const SAY = { wait: 'You did that a lot just now. Wait a few minutes, then try again.', nobody: 'There is no player with that name.', self: 'That is you!', already: 'You are already friends.', full: 'A friends list holds up to 200 friends.', many: 'You have too many open requests. Cancel one first.', blocked: 'You blocked this player. Unblock everyone first.' };
   let F = null, P = null, seen = '', who = '', end = 0, top = 0, turn = 0, busy = false;
   const btn = (text, go, cls = '', label) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; if (label) b.setAttribute('aria-label', label); b.onclick = async () => { b.disabled = true; await go(); if (b.isConnected) b.disabled = false; }; return b; };
@@ -20,10 +21,11 @@
     if (who && !F.list.some(x => x.name === who && x.dm)) shut('Messages with this player are not available right now.');
   }
   function draw() {
-    const S = SORT[$('sort').value], L = [...F.list].sort((a, b) => b.fav - a.fav || S[1](a, b) || a.name.localeCompare(b.name)); $('cnt').textContent = L.length ? `Friends (${L.length})` : 'Friends';
+    const S = SORT[$('sort').value], L = [...F.list].sort((a, b) => (S !== SORT.on && b.fav - a.fav) || S[1](a, b) || a.name.localeCompare(b.name)); $('cnt').textContent = L.length ? `Friends (${L.length})` : 'Friends';
+    L.forEach(p => MX.setState(p.name, p.st || ''));
     $('list').replaceChildren(...L.map(p => {
-      const on = document.createElement('i'), fav = btn('★', () => act(p.name, p.fav ? 'unfav' : 'fav'), 'star', `Favorite: ${p.name}`), msg = btn(p.unread ? `Message (${p.unread})` : 'Message', () => talk(p), p.unread ? 'go new' : 'go'); on.className = p.on ? 'dot on' : 'dot'; fav.setAttribute('aria-pressed', !!p.fav);
-      const r = row(p, [on, `${p.on ? 'In the game' : 'Offline'} · ${p.medals} Medals · ${p.ach} Achievements`], ...(p.dm ? [msg] : []),
+      const fav = btn('★', () => act(p.name, p.fav ? 'unfav' : 'fav'), 'star', `Favorite: ${p.name}`), msg = btn(p.unread ? `Message (${p.unread})` : 'Message', () => talk(p), p.unread ? 'go new' : 'go'); fav.setAttribute('aria-pressed', !!p.fav);
+      const r = row(p, [`${STATE[p.st] || 'Invisible'} · ${p.medals} Medals · ${p.ach} Achievements`], ...(p.dm ? [msg] : []),
         btn('Remove', async () => await MX.sure('Remove friend?', `Are you sure you want to remove ${p.name} from your friends?`, 'Remove') && act(p.name, 'remove', `${p.name} was removed.`), 'link'),
         btn('Block', async () => await MX.sure('Block player?', `Are you sure you want to block ${p.name}? They leave your friends list, and you won't see their messages.`, 'Block') && act(p.name, 'block', `${p.name} is blocked.`), 'link')); r.prepend(fav); return r;
     }), ...(L.length ? [] : [Object.assign(document.createElement('p'), { textContent: 'No friends yet. Search for a player to add your first one.' })]));
@@ -62,7 +64,7 @@
   };
   $('add').addEventListener('input', () => { clearTimeout(late); late = setTimeout(look, 300); }); $('look').addEventListener('submit', e => { e.preventDefault(); clearTimeout(late); look(); });
   $('unb').onclick = async () => await MX.sure('Unblock everyone?', 'Everyone you blocked can message you and ask to be friends again.', 'Unblock') && act('', 'unblock', 'Nobody is blocked any more.');
-  $('sort').replaceChildren(...Object.entries(SORT).map(([k, [n]]) => new Option(n, k))); try { $('sort').value = localStorage.getItem('mystix-sort') || 'medals'; } catch {} if (!$('sort').value) $('sort').value = 'medals';
+  $('sort').replaceChildren(...Object.entries(SORT).map(([k, [n]]) => new Option(n, k))); try { $('sort').value = localStorage.getItem('mystix-sort') || 'on'; } catch {} if (!$('sort').value) $('sort').value = 'on';
   $('sort').onchange = () => { try { localStorage.setItem('mystix-sort', $('sort').value); } catch {} if (F) draw(); };
   function start() {
     F = P = null; seen = ''; shut(''); $('pals').hidden = !MX.user; $('out').hidden = !!MX.user;

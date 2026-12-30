@@ -161,7 +161,7 @@ function fresh() {
 // your profile. Changing the email or password asks for the password you have now
 function profile(said = '') {
   clearInterval(timer);
-  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><div id="nk" hidden><h2 id="nt">Name colour</h2><div class="inks" role="group" aria-labelledby="nt"></div><details><summary>More colours</summary><p class="small">Unlock these in the game: in the Prestige Shop, or with an achievement.</p><div class="inks shut"></div></details></div><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><details id="page" hidden><summary>Edit your public page</summary><form novalidate><div><label for="ab">Description</label><textarea id="ab" maxlength="300" rows="3"></textarea></div><fieldset><legend>Your 3 favourite enchantments</legend><div class="ench"></div></fieldset><fieldset id="st"><legend>Stats to show</legend><label class="tick"><input type="checkbox" id="auto"> Show my most impressive stats</label><div class="picks"></div></fieldset><p class="note" id="pn" role="status" hidden></p><button class="go">Save</button><a class="link" id="see" target="_blank" rel="noopener">See your public page</a></form></details><details id="bots" hidden><summary>Other</summary><h3>Achievements</h3><label class="tick"><input id="aa" type="checkbox"> <span>Automatically Show Recent Achievements: <b id="aon">OFF</b></span></label><p class="tx small" id="at"></p><div class="picks" id="ap"></div><h3>Multiplayer bots</h3><label class="tick"><input id="bot" type="checkbox"> Let bots use my name, picture and flair</label><p class="tx small">When too few players are online, a bot may play under your name. This is on for every account until you turn it off.</p></details><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
+  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><div id="nk" hidden><h2 id="nt">Name colour</h2><div class="inks" role="group" aria-labelledby="nt"></div><details><summary>More colours</summary><p class="small">Unlock these in the game: in the Prestige Shop, or with an achievement.</p><div class="inks shut"></div></details></div><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><details id="page" hidden><summary>Edit your public page</summary><form novalidate><div><label for="ab">Description</label><textarea id="ab" maxlength="300" rows="3"></textarea></div><fieldset><legend>Your 3 favourite enchantments</legend><div class="ench"></div></fieldset><fieldset id="st"><legend>Stats to show</legend><label class="tick"><input type="checkbox" id="auto"> Show my most impressive stats</label><div class="picks"></div></fieldset><p class="note" id="pn" role="status" hidden></p><button class="go">Save</button><a class="link" id="see" target="_blank" rel="noopener">See your public page</a></form></details><details id="bots" hidden><summary>Other</summary><h3>Online status</h3><label class="tick"><input id="hid" type="checkbox"> Always appear invisible</label><p class="tx small">Other players won\'t see when you are online, on the website or in the game. Friends also won\'t see your private lobby in their list.</p><h3>Achievements</h3><label class="tick"><input id="aa" type="checkbox"> <span>Automatically Show Recent Achievements: <b id="aon">OFF</b></span></label><p class="tx small" id="at"></p><div class="picks" id="ap"></div><h3>Multiplayer bots</h3><label class="tick"><input id="bot" type="checkbox"> Let bots use my name, picture and flair</label><p class="tx small">When too few players are online, a bot may play under your name. This is on for every account until you turn it off.</p></details><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
   const f = MX.face(); f.classList.add('big'); box.prepend(f);
   { const s = document.createElement('span'); s.id = 'myn'; s.textContent = MX.user.name; box.querySelector('h1').append(s); } box.querySelector('.note').textContent = said; box.querySelector('.note').hidden = !said;
   for (const [t, go] of [['Change email', email], ['Change password', password]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = t; b.onclick = go; box.querySelector('.links').before(b); }
@@ -220,11 +220,12 @@ function awards(d) {
   sw.onchange = () => save(sw.checked, ach); draw();
 }
 // whether multiplayer bots may play under this name
-async function bots() {
-  const c = $('bot'), k = await MX.token(), r = k ? await MX.rpc('mx_bot_ok', {}, k) : null; if (!r?.ok || !c.isConnected) return;
+function bots() { toggle('bot', 'mx_bot_ok', 'p_ok'); toggle('hid', 'mx_hide', 'p_on'); }
+async function toggle(id, f, arg) {
+  const c = $(id), k = await MX.token(), r = k ? await MX.rpc(f, {}, k) : null; if (!r?.ok || !c.isConnected) return;
   c.checked = r.d; $('bots').hidden = false;
   c.onchange = async () => {
-    const v = c.checked; c.disabled = true; $('oops').textContent = ''; const k = await MX.token(), q = k ? await MX.rpc('mx_bot_ok', { p_ok: v }, k) : { code: 'offline' };
+    const v = c.checked; c.disabled = true; $('oops').textContent = ''; const k = await MX.token(), q = k ? await MX.rpc(f, { [arg]: v }, k) : { code: 'offline' };
     if (!c.isConnected) return; c.disabled = false; c.checked = q.ok ? q.d : !v; if (!q.ok) $('oops').textContent = MX.why(q);
   };
 }
@@ -246,17 +247,17 @@ async function colours() {
   show(now); at.hidden = false;
 }
 // how to get each flair, shown for all of them. The rules themselves are in flairs.sql: change both
-const HOW = { top1: 'Be first on the leaderboard. Only one player has it at a time, and it always shows next to your other flairs.', top2: 'Be second on the leaderboard. Only one player has it at a time.', top3: 'Be third on the leaderboard. Only one player has it at a time.', dev: 'For the Mystix team only. It always shows, next to any other flair they pick.', vip: 'Do the four goals on the VIP page. It lasts two weeks, and you can earn it again when it runs out.', new: 'Every new account has it for its first 14 days.', winner: 'Beat the final boss in round 9.',
+const HOW = { top1: 'Be first on the leaderboard. Only one player has it at a time, and it always shows next to your other flairs.', top2: 'Be second on the leaderboard. Only one player has it at a time.', top3: 'Be third on the leaderboard. Only one player has it at a time.', dev: 'For the Mystix team only. It always shows, next to any other flair they pick.', vip: 'Do the four goals on the VIP page. It shows by itself for two weeks, next to any other flair you pick, and you can earn it again when it runs out.', new: 'Every new account has it for its first 14 days.', winner: 'Beat the final boss in round 9.',
   p1: 'Beat the round 9 boss on Prestige 1 three times.', p2: 'Beat the round 9 boss on Prestige 2 three times.', p3: 'Beat the round 9 boss on Prestige 3 three times.',
   collector: 'Unlock every troop, spell and building card in your Library.', wild: 'Find the Wild enchantment.' };
 // the flair drop-down. "No flair" can't be picked while New! is the only one
 async function flairs() {
   const at = $('flair'), k = await MX.token(), r = k ? await MX.rpc('mx_my_flairs', {}, k) : null; if (!r?.ok || !r.d || !at.isConnected) return;
-  mine = r.d.pics || []; pictures(); const { have, wear, pick, top } = r.d, h1 = box.querySelector('h1'), dev = have.includes('dev');
-  // the team always shows Mystix Developer, with their other choice beside it
-  const show = f => { h1.querySelectorAll('.flair').forEach(x => x.remove()); MX.tags(top + ' ' + (dev && f !== 'dev' ? 'dev ' + f : f)).forEach(t => h1.append(' ', t)); };
-  const list = have.filter(f => MX.FLAIRS[f]).map(f => [f, MX.FLAIRS[f]]); if (have.join() !== 'new') list.push(['', 'No flair']);
-  at.replaceChildren(...list.map(([v, t]) => new Option(t, v))); let now = dev && (pick === '' || have.includes(pick)) ? pick : wear; at.value = now; show(now); $('fl').hidden = false;
+  mine = r.d.pics || []; pictures(); const { have, wear, pick, top } = r.d, h1 = box.querySelector('h1'), auto = ['dev', 'vip'].filter(f => have.includes(f));
+  // Mystix Developer and VIP always show, with the choice beside them
+  const show = f => { h1.querySelectorAll('.flair').forEach(x => x.remove()); MX.tags([top, ...auto, f].join(' ')).forEach(t => h1.append(' ', t)); };
+  const list = have.filter(f => MX.FLAIRS[f] && !auto.includes(f)).map(f => [f, MX.FLAIRS[f]]); if (have.join() !== 'new') list.push(['', 'No flair']);
+  at.replaceChildren(...list.map(([v, t]) => new Option(t, v))); let now = have.includes(pick) && !auto.includes(pick) ? pick : auto.length ? '' : wear; at.value = now; show(now); $('fl').hidden = false;
   box.querySelector('.how').replaceChildren(...Object.keys(MX.FLAIRS).filter(f => HOW[f] || ACH[f]).map(f => {
     const li = document.createElement('li'), p = document.createElement('span'); p.textContent = HOW[f] || ACH[f] && `Earn the achievement "${ACH[f][0]}": ${ACH[f][1]}`;
     if (have.includes(f) || f === top) { const b = document.createElement('b'); b.textContent = ' You have this.'; p.append(b); }
@@ -281,10 +282,10 @@ function pictures() {
   };
   row.replaceChildren(...PICS.map((t, i) => {
     const v = i ? String(i) : '', b = document.createElement('button'); b.type = 'button'; b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', (MX.user.pic || '') === v);
-    b.append(MX.face(v)); b.onclick = () => pick(v); return b;
+    b.append(MX.face(v, MX.user.name, false)); b.onclick = () => pick(v); return b;
   }), ...(mine ? WON.filter(v => ACH[v]).map(v => {
     const b = document.createElement('button'), t = ACH[v][0], own = mine.includes(v); b.type = 'button'; b.title = own ? t : t + ' (locked)'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', MX.user.pic === v); b.classList.toggle('locked', !own);
-    b.append(MX.face(v)); b.onclick = () => own ? pick(v) : $('oops').textContent = `Earn the achievement "${t}" to unlock this picture: ${ACH[v][1]}`; return b;
+    b.append(MX.face(v, MX.user.name, false)); b.onclick = () => own ? pick(v) : $('oops').textContent = `Earn the achievement "${t}" to unlock this picture: ${ACH[v][1]}`; return b;
   }) : []));
   if (!MX.user.team) return;
   const l = document.createElement('label'), f = document.createElement('input'); l.className = 'up'; l.textContent = 'Upload your own'; f.type = 'file'; f.id = 'file'; f.accept = 'image/png,image/jpeg,image/webp'; l.append(f); row.append(l);

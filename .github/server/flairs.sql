@@ -39,12 +39,14 @@ end $$;
 -- what shows beside their name: their choice while they still have it, otherwise VIP if they never chose, new, then none. The team always shows dev, with their other choice after it ('dev winner').
 -- No flair can't be chosen while new is the only one
 create or replace function public.mx_worn(p_player uuid) returns text language plpgsql stable security definer set search_path = '' as $$
-declare h text[] := public.mx_flairs(p_player); f text;
+declare h text[] := public.mx_flairs(p_player); f text; a text;
 begin
   select flair into f from public.flairs where player = p_player;
-  if 'dev' = any(h) then return 'dev' || case when f <> 'dev' and f = any(h) then ' ' || f else '' end; end if;
-  if f = any(h) or f = '' and h <> '{new}' then return f; end if;
-  return case when f is null and 'vip' = any(h) then 'vip' when 'new' = any(h) then 'new' else '' end;
+  -- dev and vip show by themselves for as long as the player has them, with the one they picked after them
+  a := btrim(case when 'dev' = any(h) then 'dev ' else '' end || case when 'vip' = any(h) then 'vip' else '' end);
+  if f = any(h) and f not in ('dev','vip') then return btrim(a || ' ' || f); end if;
+  if a <> '' or f = '' and h <> '{new}' then return a; end if;
+  return case when 'new' = any(h) then 'new' else '' end;
 end $$;
 -- the leaderboard: how many of the 50 achievements each player has. A trigger in pages.sql fills it in with every online save
 create table if not exists public.ach_count (player uuid primary key references public.players(id) on delete cascade, n integer not null check (n > 0), since timestamptz not null default clock_timestamp());

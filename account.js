@@ -24,7 +24,7 @@ const MX = (() => {
     if (user.exp - 60 > now()) return user.at;
     const r = await req('/auth/v1/token?grant_type=refresh_token', { refresh_token: user.rt });
     if (r.ok && r.d?.access_token) { keep({ ...user, ...grab(r.d) }); return user.at; }
-    if ([400, 401, 403].includes(r.status)) { keep(null); draw(); }
+    if ([400, 401, 403].includes(r.status)) ended('Your log-in here has ended. That happens when your account logs in on another device or browser, or when its password changes.');
     return null;
   }
   function token() {
@@ -47,9 +47,9 @@ const MX = (() => {
   const rpc = (f, b, token) => req('/rest/v1/rpc/' + f, b, { token });
 
   // the round icon. pic: 1 to 7 is a boss, a word is one from an achievement, data: is an uploaded one, empty means letters: the first letters of a name with two words, otherwise its first two letters
-  function face(pic = user.pic, name = user?.name) {
+  function face(pic = user.pic, name = user?.name, dot = true) {
     const i = document.createElement('span'), w = name.trim().split(/\s+/).map(x => [...x]);
-    i.className = 'face'; i.setAttribute('aria-hidden', 'true');
+    i.className = 'face'; i.setAttribute('aria-hidden', 'true'); if (dot && user) { i.dataset.n = name; if (states.has(name)) i.dataset.st = states.get(name); ring(); }
     if (/^([1-7]$|[a-z]{4,24}$|data:image\/)/.test(pic || '')) { const m = new Image; m.alt = ''; m.src = pic.startsWith('data:') ? pic : `pics/${pic}.png`; i.append(m); return i; }
     i.textContent = (w[1] ? w[0][0] + w[1][0] : w[0].slice(0, 2).join('')).toUpperCase(); return i;
   }
@@ -61,7 +61,25 @@ const MX = (() => {
     const n = link('', 'profile'), b = document.createElement('button');
     n.className = 'me'; n.title = 'Your profile'; n.setAttribute('aria-label', `Your profile, ${user.name}`); n.append(face()); b.textContent = 'Log Out'; b.onclick = leave; box.replaceChildren(...(user.team && !document.body.dataset.admin ? [Object.assign(link('Admin', ''), { href: 'admin.html' })] : []), n, b);
   }
+  // One website log-in for each account. Every open page says it is here, and a log-in on another device or browser ends this one (mx_sit in presence.sql)
+  let hot = Date.now(), sitting = null; for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(t, () => { hot = Date.now(); }, { passive: true, capture: true });
+  function ended(text) { keep(null); draw(); dispatchEvent(new Event('mx-account')); if (!document.querySelector('dialog.ended')) { sure('You were logged out', text, 'OK', ''); document.body.lastElementChild.classList.add('ended'); } }
+  async function sit() {
+    const k = await token(); if (!k) return; const n = user?.name, r = await rpc('mx_sit', { p_kind: 'site', p_idle: Math.round((Date.now() - hot) / 1000) }, k);
+    if (!r.ok || !r.d || user?.at !== k) return;
+    if (r.d.state === 'out') { if (read()?.at === k) ended('Your account logged in on another device or browser. Only one website log-in works at a time. If that was not you, change your password.'); return; }
+    states.set(n, r.d.show); dots();
+  }
+  const sat = () => sitting ||= sit().finally(() => sitting = null);
+  // the circle on a profile picture: on, idle, or neither
+  const states = new Map; let ringing = 0;
+  const dots = () => document.querySelectorAll('.face[data-n]').forEach(f => { const s = states.get(f.dataset.n); if (s !== undefined) f.dataset.st = s; });
+  const ring = () => ringing ||= setTimeout(async () => {
+    if (sitting) await sitting; const k = await token(), L = [...new Set([...document.querySelectorAll('.face[data-n]')].map(f => f.dataset.n))].slice(0, 100); ringing = 0; if (!k || !L.length) return;
+    const r = await rpc('mx_states', { p_names: L }, k); if (r.ok && r.d) { for (const n of L) states.set(n, r.d[n] || ''); dots(); }
+  }, 60);
   async function enter(s, until = 0) {
+    const c = await rpc('mx_sit', { p_kind: 'site', p_new: true }, s.access_token); if (!c.ok || c.d?.state !== 'ok') return false;
     const r = await rpc('mx_me', { p_game: 'witches-and-wizards' }, s.access_token);
     if (!r.ok || !r.d) return false;
     keep({ name: r.d.name, pic: r.d.pic, team: r.d.team, until, ...grab(s) }); draw(); return true;
@@ -71,7 +89,6 @@ const MX = (() => {
     if (t) await req('/auth/v1/logout?scope=local', {}, { token: t });
   }
   addEventListener('storage', e => { if (e.key === STORE || e.key === null) { user = read(); draw(); dispatchEvent(new Event('mx-account')); } });
-  draw();
   const SAY = { captcha_failed: 'The security check did not finish. Please try again.', same_password: 'That is already your password.', email_exists: 'Another account already uses that email.', offline: 'No connection. Check your internet and try again.', invalid_credentials: 'Wrong email or password.', otp_expired: 'That code is wrong or too old. Check it, or send a new one.',
     over_email_send_rate_limit: 'An email was just sent. Wait a minute, then try again.', over_request_rate_limit: 'Too many tries. Wait a few minutes, then try again.',
     weak_password: 'That password is not strong enough. Use 8 characters or more, with a small letter, a capital letter, a number and a symbol.',
@@ -120,5 +137,7 @@ const MX = (() => {
   // a player's name that opens their profile in a new tab
   const who = name => { const b = document.createElement('b'), a = document.createElement('a'); a.className = 'who'; a.textContent = name; a.href = 'account.html?player=' + encodeURIComponent(name); a.target = '_blank'; a.rel = 'noopener'; a.title = `See ${name}'s profile`; b.append(paint(a, name)); return b; };
   const wear = pic => { keep({ ...user, pic }); draw(); };
-  return { req, auth, rpc, token, enter, face, wear, INKS, dye, paint, setInk, FLAIRS, tag, tags, who, why, noMail, sure, span, long, left, when, now, get user() { return user; } };
+  const setState = (name, st) => { states.set(name, st); dots(); };
+  draw(); sat(); setInterval(() => { sat(); if (!document.hidden) ring(); }, 30000); document.addEventListener('visibilitychange', () => document.hidden || sat());
+  return { setState, req, auth, rpc, token, enter, face, wear, INKS, dye, paint, setInk, FLAIRS, tag, tags, who, why, noMail, sure, span, long, left, when, now, get user() { return user; } };
 })();

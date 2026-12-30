@@ -188,7 +188,7 @@ begin
   return json_build_object('dm', mine, 'age', exists (select 1 from public.chat_people where player = me), 'blocked', (select count(*) from public.chat_blocks where player = me),
     'list', coalesce((select json_agg(json_build_object('name', p.name, 'ink', public.mx_ink(p.id), 'pic', coalesce((select x.pic from public.pictures x where x.player = p.id), ''), 'flair', public.mx_flair(p.id), 'fav', f.fav, 'at', f.at,
         'medals', coalesce((select m.n from public.medals m where m.player = p.id), 0), 'ach', coalesce((select a.n from public.ach_count a where a.player = p.id), 0),
-        'on', exists (select 1 from public.around o where o.player = p.id and o.at > now() - interval '50 seconds'), 'dm', mine and public.mx_dm_pair(me, p.id),
+        'on', public.mx_state(p.id) <> '', 'st', public.mx_state(p.id), 'dm', mine and public.mx_dm_pair(me, p.id),
         'unread', case when mine and public.mx_dm_pair(me, p.id) then (select count(*) from public.dms d where d.sender = p.id and d.target = me and not d.read) else 0 end) order by p.key)
       from public.friends f join public.players p on p.id = f.friend where f.player = me), '[]'::json),
     'asks', coalesce((select json_agg(json_build_object('name', p.name, 'ink', public.mx_ink(p.id)) order by a.at) from public.friend_asks a join public.players p on p.id = a.sender where a.target = me), '[]'::json),
@@ -256,7 +256,7 @@ begin
     'battles', coalesce((select json_agg(json_build_object('name', p.name, 'ink', public.mx_ink(p.id), 'code', b.code) order by b.at) from public.battles b join public.players p on p.id = b.sender
       join public.friends f on f.player = me and f.friend = b.sender where b.target = me and not b.done and b.at > now() - interval '5 minutes'), '[]'::json),
     'lobbies', coalesce((select json_agg(json_build_object('name', p.name, 'ink', public.mx_ink(p.id), 'l', o.lobby) order by p.key) from public.around o join public.friends f on f.player = me and f.friend = o.player
-      join public.players p on p.id = o.player where o.lobby is not null and o.at > now() - interval '50 seconds'), '[]'::json));
+      join public.players p on p.id = o.player where o.lobby is not null and o.at > now() - interval '50 seconds' and not exists (select 1 from public.hidden h where h.player = o.player)), '[]'::json));
 end $$;
 
 -- ---------- direct messages: between friends, both 18 or over ----------
@@ -300,14 +300,14 @@ declare me uuid := auth.uid(); t text := lower(btrim(coalesce(p_text, ''))); l j
 begin
   if me is null or not public.mx_team(me) then raise exception 'not allowed'; end if;
   select count(*) into n from public.players p join auth.users u on u.id = p.id where t = '' or position(t in p.key) > 0 or position(t in lower(u.email)) > 0;
-  select coalesce(json_agg(x order by x.joined desc, x.name), '[]'::json) into l from (select p.name, u.email, u.created_at as joined, greatest(u.last_sign_in_at, s.at, o.at) as seen, public.mx_played(p.id) as played,
+  select coalesce(json_agg(x order by x.joined desc, x.name), '[]'::json) into l from (select p.name, u.email, u.created_at as joined, case when exists (select 1 from public.hidden h where h.player = p.id) then u.last_sign_in_at else greatest(u.last_sign_in_at, s.at, o.at) end as seen, public.mx_played(p.id) as played,
       case when public.mx_team(p.id) then 'team' when exists (select 1 from public.mods m where m.player = p.id) then 'mod' else '' end as role,
       case when c.banned then 'always' when c.banned_until > now() then to_json(c.banned_until) #>> '{}' end as ban, case when c.muted_until > now() then c.muted_until end as mute
     from public.players p join auth.users u on u.id = p.id left join public.saves s on s.id = p.id left join public.around o on o.player = p.id left join public.chat_people c on c.player = p.id
     where t = '' or position(t in p.key) > 0 or position(t in lower(u.email)) > 0 order by u.created_at desc, p.name offset greatest(coalesce(p_skip, 0), 0) limit 50) x;
   return json_build_object('found', n, 'list', l, 'totals', json_build_array(
     json_build_array('Players', (select count(*) from public.players)), json_build_array('New in 7 days', (select count(*) from public.players p join auth.users u on u.id = p.id where u.created_at > now() - interval '7 days')),
-    json_build_array('In the game now', (select count(*) from public.around where at > now() - interval '50 seconds')), json_build_array('Played in 24 hours', (select count(*) from public.saves where at > now() - interval '1 day')),
+    json_build_array('In the game now', (select count(*) from public.around o where o.at > now() - interval '50 seconds' and not exists (select 1 from public.hidden h where h.player = o.player))), json_build_array('Played in 24 hours', (select count(*) from public.saves where at > now() - interval '1 day')),
     json_build_array('Played in 7 days', (select count(*) from public.saves where at > now() - interval '7 days')), json_build_array('Hours played', (select coalesce(sum(public.mx_played(id)), 0) / 3600 from public.players)),
     json_build_array('Friendships', (select count(*) / 2 from public.friends)), json_build_array('Global Chat messages', (select count(*) from public.chat)),
     json_build_array('Reports to handle', (select count(*) from public.chat_reports where not done) + (select count(*) from public.dm_reports where not done)), json_build_array('Muted or banned', (select count(*) from public.chat_people where banned or banned_until > now() or muted_until > now())),
