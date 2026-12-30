@@ -1,6 +1,8 @@
 // The admin page of the Mystix team. The server gives the data to accounts of the Mystix team and to nobody else (mx_admin in social.sql).
 {
   const $ = id => document.getElementById(id), day = t => t ? new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '', time = t => t ? new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'Never';
+  // the site search can open this page with a name or an email already typed in
+  const typed = () => { const t = new URLSearchParams(location.hash.slice(1)).get('find'); if (t) $('q').value = t.slice(0, 60); return !!t; }; typed(); addEventListener('hashchange', () => { if (typed()) open('players'); });
   let n = 0, turn = 0, late = 0; const tell = t => { $('told').textContent = t; $('told').hidden = !t; };
   async function load(more) {
     const t = ++turn; if (!more) n = 0; if (!MX.user) { $('all').hidden = true; return tell('Log in with a Mystix team account to see this page.'); }
