@@ -161,7 +161,7 @@ iframe.check{border:0;width:100%;min-width:260px;height:80px;display:block}
 .tuck span{opacity:0;height:0;white-space:nowrap;transition:opacity .2s}.tuck a:hover span,.tuck a:focus-visible span{opacity:1;height:auto}
 }
 /* the wide pages keep a strip free for them */
-@media(min-width:1101px) and (max-width:1560px){main.gp{padding-right:64px}main.gp~.tuck a:not(:hover,:focus-visible){transform:translateX(190px)}}
+@media(min-width:1101px) and (max-width:1560px){main.gp{padding-right:64px}main.gp~.tuck a:not(:hover,:focus-visible){transform:translateX(192px)}}
 @media(max-width:1100px){.tuck{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:0 16px 10px}.home .tuck{margin-top:24px}.tuck a{padding:9px 16px 9px 12px;min-height:44px;border-radius:12px}}
-@media(max-width:700px){.tuck,.home .tuck{gap:2px 6px;margin:0 8px}.home .tuck{margin-top:14px}.tuck a{gap:0 6px;padding:6px 8px;background:none;box-shadow:none}.tuck a b,.tuck svg{color:#ffcf4a}.tuck b{font-size:17px}.tuck svg{width:19px;height:19px}.tuck span{display:none}.tuck .on{background:#0004}}
+@media(max-width:700px){.tuck{gap:2px 6px;margin:0 8px}.home .tuck{gap:0;margin:0}.home .tuck{margin-top:14px}.tuck a{gap:0 4px;padding:6px 5px;background:none;box-shadow:none}.tuck a b,.tuck svg{color:#ffcf4a}.tuck b{font-size:16px}.tuck svg{width:19px;height:19px}.tuck span{display:none}.tuck .on{background:#0004}}
 @media(prefers-reduced-motion:reduce){.tuck a,.tuck span{transition:none}}
