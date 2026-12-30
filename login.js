@@ -68,10 +68,40 @@ async function finish(s) {
   location.href = back === 'game' ? 'witches-and-wizards.html#reviews' : back === 'vip' ? 'vip.html' : 'index.html';
 }
 
+// ---------- Google, Discord and GitHub. A button shows only when that one is switched on in Supabase ----------
+const OTHERS = [['google', 'Google'], ['discord', 'Discord'], ['github', 'GitHub']], WITH = 'mystix-with', ab = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+let offers = null;
+async function others() {
+  const f = box.querySelector('form'), r = await (offers ||= MX.req('/auth/v1/settings', null, { method: 'GET' })), L = OTHERS.filter(([k]) => r.d?.external?.[k]); if (!r.ok) offers = null; if (!f.isConnected || !L.length) return;
+  const d = document.createElement('div'), p = document.createElement('p'); d.className = 'with'; p.textContent = 'or'; d.append(p, ...L.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `Continue with ${n}`; b.onclick = () => leaveFor(k); return b; })); f.after(d);
+}
+async function leaveFor(k) {
+  const v = ab(crypto.getRandomValues(new Uint8Array(32))), c = ab(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))), to = new URLSearchParams(location.search).get('to');
+  sessionStorage.setItem(WITH, JSON.stringify({ v, to, stay: !!$('stay')?.checked })); location.href = `${MX.url}/auth/v1/authorize?provider=${k}&redirect_to=${encodeURIComponent(location.origin + '/account.html')}&code_challenge=${c}&code_challenge_method=s256`;
+}
+// coming back from there, with a code for one log-in or with an error
+async function comeBack(q) {
+  let w = null; try { w = JSON.parse(sessionStorage.getItem(WITH)); } catch {} sessionStorage.removeItem(WITH); history.replaceState(null, '', 'account.html' + (w?.to ? '?to=' + encodeURIComponent(w.to) : '')); box.innerHTML = '<h1>Log In</h1><p class="tx" role="status">One moment...</p>';
+  const no = t => { login(); $('oops').textContent = t; };
+  if (q.get('error') === 'access_denied') return no('That log-in was cancelled.');
+  if (!q.get('code') || !w?.v) return no('That log-in did not work. If your email already has a Mystix account, log in with your email and password instead.');
+  const r = await MX.req('/auth/v1/token?grant_type=pkce', { auth_code: q.get('code'), code_verifier: w.v }); if (!r.ok || !r.d?.access_token) return no(MX.why(r)); stay = w.stay;
+  const m = await MX.rpc('mx_me', { p_game: 'witches-and-wizards' }, r.d.access_token); if (!m.ok) return no(MX.why(m));
+  if (m.d) { const e = await finish(r.d); if (e) no(e); } else newcomer(r.d);
+}
+const NAMED = field('nm', 'Username', 'text', 'autocomplete="username" maxlength="15"', '3 to 15 characters: letters, numbers and one space').replace('</div>', '<p id="named" role="status"></p></div>'), BOTS = '<p class="tx small">If too few players are online, multiplayer may use bots that appear under a real player\'s name, picture and flair. By creating an account you agree that yours can be used this way. You can opt out at any time in your profile settings.</p>';
+function newcomer(s) {
+  screen('Almost Done', 'Choose a username and add your date of birth to finish your account.', NAMED + EMAIL + BORN + BOTS, 'Create account', async () => {
+    const n = $('nm').value.normalize('NFC').trim(), e = n.length < 3 ? NAME.bad : badBorn(); if (e) return e; const dob = await bornSure(); if (!dob) return 'Enter your correct date of birth.';
+    if (await MX.human() === null) return MX.why({ code: 'captcha_failed' }); const r = await MX.rpc('ww_finish', { p_name: n, p_dob: dob }, s.access_token);
+    return !r.ok ? MX.why(r) : r.d === 'ok' ? finish(s) : r.d === 'dob' ? 'That date does not look right. Please check it.' : NAME[r.d] || NAME.bad;
+  }, [['Cancel', () => go('login')]]);
+  $('em').value = s.user?.email || ''; $('em').readOnly = true; bornUp(); nameUp();
+}
 const NAME = { ok: 'Valid username', bad: 'Invalid username', taken: 'Sorry, this username has already been taken' };
 function register() {
   screen('Register', 'One account for Mystix and Witches and Wizards. If you already have one in the game, log in with it.',
-    field('nm', 'Username', 'text', 'autocomplete="username" maxlength="15"', '3 to 15 characters: letters, numbers and one space').replace('</div>', '<p id="named" role="status"></p></div>') + EMAIL + BORN + NEW + '<p class="tx small">If too few players are online, multiplayer may use bots that appear under a real player\'s name, picture and flair. By creating an account you agree that yours can be used this way. You can opt out at any time in your profile settings.</p>', 'Create account', async () => {
+    NAMED + EMAIL + BORN + NEW + BOTS, 'Create account', async () => {
       const n = $('nm').value.normalize('NFC').trim(), m = mail();
       if (n.length < 3) return NAME.bad;
       if (!m) return 'Enter your full email address.';
@@ -88,7 +118,9 @@ function register() {
       if (r.d?.access_token) return finish(r.d);
       code();
     }, [['I already have an account', () => go('login')]]);
-  bornUp();
+  bornUp(); nameUp(); others();
+}
+function nameUp() {
   // says while typing whether the username can be used, a moment after the last key
   const nm = $('nm'), out = $('named'); let late = 0;
   nm.addEventListener('input', () => {
@@ -106,7 +138,7 @@ function login() {
     const r = await MX.auth('/auth/v1/token?grant_type=password', { email: m, password: p });
     if (r.code === 'email_not_confirmed') { pw = p; if (wait?.email !== m) keepWait({ email: m, name: '', ticket: '', sent: 0 }); return void code(); }
     return r.ok ? finish(r.d) : MX.why(r);
-  }, [['Forgot password', () => forgot($('em').value)], ['Create an account', () => go('register')]]);
+  }, [['Forgot password', () => forgot($('em').value)], ['Create an account', () => go('register')]]); others();
 }
 function forgot(m) {
   screen('Forgot Password', 'We send a 6-digit code to your email. Then you choose a new password.', EMAIL, 'Send code', async () => {
@@ -366,4 +398,4 @@ async function player() {
 }
 const show = () => SEEN ? player() : MX.user ? location.hash === '#born' ? born() : profile() : wait ? code() : location.hash === '#register' ? register() : login();
 const go = h => location.hash === '#' + h ? show() : location.hash = h;
-addEventListener('hashchange', show); show();
+addEventListener('hashchange', show); { const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), b = q.has('code') || q.has('error') ? q : h.has('error') ? h : null; b && !MX.user ? comeBack(b) : show(); }

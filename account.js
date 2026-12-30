@@ -35,13 +35,16 @@ const MX = (() => {
   }
   // sign-up, login and emails go through this. When the server has a captcha key (mx_captcha), check.html shows Cloudflare's check in a small window first
   async function auth(path, body) {
-    const k = await rpc('mx_captcha'); if (!k.ok || !k.d) return req(path, body);
-    const t = await new Promise(done => {
+    const t = await human(); return t ? req(path, { ...body, gotrue_meta_security: { captcha_token: t } }) : t === '' ? req(path, body) : { ok: false, status: 0, d: null, code: 'captcha_failed' };
+  }
+  // Cloudflare's check. Answers with its token, '' when it is off or did not load, null when it was cancelled
+  async function human() {
+    const k = await rpc('mx_captcha'); if (!k.ok || !k.d) return '';
+    return new Promise(done => {
       const d = document.createElement('dialog'), p = document.createElement('p'), i = document.createElement('iframe'), b = document.createElement('button'); d.className = 'sure'; p.textContent = 'One quick check that you are human.'; i.src = 'check.html'; i.title = 'Security check'; i.className = 'check'; b.className = 'link'; b.type = 'button'; b.textContent = 'Cancel';
       const hear = e => { if (e.source === i.contentWindow && e.origin === location.origin && e.data?.t === 'mystix-check') e.data.here ? clearTimeout(late) : end(e.data.token || ''); }, late = setTimeout(() => end(''), 8000), end = v => { clearTimeout(late); removeEventListener('message', hear); d.remove(); done(v); };
       addEventListener('message', hear); b.onclick = () => end(null); d.addEventListener('cancel', () => end(null)); d.append(p, i, b); document.body.append(d); d.showModal();
     });
-    return t ? req(path, { ...body, gotrue_meta_security: { captcha_token: t } }) : t === '' ? req(path, body) : { ok: false, status: 0, d: null, code: 'captcha_failed' };
   }
   const grab = d => ({ at: d.access_token, rt: d.refresh_token, exp: now() + (d.expires_in || 3600) });
   const rpc = (f, b, token) => req('/rest/v1/rpc/' + f, b, { token });
@@ -139,5 +142,5 @@ const MX = (() => {
   const wear = pic => { keep({ ...user, pic }); draw(); };
   const setState = (name, st) => { states.set(name, st); dots(); };
   draw(); sat(); setInterval(() => { sat(); if (!document.hidden) ring(); }, 30000); document.addEventListener('visibilitychange', () => document.hidden || sat());
-  return { setState, req, auth, rpc, token, enter, face, wear, INKS, dye, paint, setInk, FLAIRS, tag, tags, who, why, noMail, sure, span, long, left, when, now, get user() { return user; } };
+  return { url: URL_, human, setState, req, auth, rpc, token, enter, face, wear, INKS, dye, paint, setInk, FLAIRS, tag, tags, who, why, noMail, sure, span, long, left, when, now, get user() { return user; } };
 })();
