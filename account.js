@@ -38,10 +38,10 @@ const MX = (() => {
     const k = await rpc('mx_captcha'); if (!k.ok || !k.d) return req(path, body);
     const t = await new Promise(done => {
       const d = document.createElement('dialog'), p = document.createElement('p'), i = document.createElement('iframe'), b = document.createElement('button'); d.className = 'sure'; p.textContent = 'One quick check that you are human.'; i.src = 'check.html'; i.title = 'Security check'; i.className = 'check'; b.className = 'link'; b.type = 'button'; b.textContent = 'Cancel';
-      const hear = e => { if (e.source === i.contentWindow && e.origin === location.origin && e.data?.t === 'mystix-check') end(e.data.token || ''); }, end = v => { removeEventListener('message', hear); d.remove(); done(v); };
-      addEventListener('message', hear); b.onclick = () => end(''); d.addEventListener('cancel', () => end('')); d.append(p, i, b); document.body.append(d); d.showModal();
+      const hear = e => { if (e.source === i.contentWindow && e.origin === location.origin && e.data?.t === 'mystix-check') e.data.here ? clearTimeout(late) : end(e.data.token || ''); }, late = setTimeout(() => end(''), 8000), end = v => { clearTimeout(late); removeEventListener('message', hear); d.remove(); done(v); };
+      addEventListener('message', hear); b.onclick = () => end(null); d.addEventListener('cancel', () => end(null)); d.append(p, i, b); document.body.append(d); d.showModal();
     });
-    return t ? req(path, { ...body, gotrue_meta_security: { captcha_token: t } }) : { ok: false, status: 0, d: null, code: 'captcha_failed' };
+    return t ? req(path, { ...body, gotrue_meta_security: { captcha_token: t } }) : t === '' ? req(path, body) : { ok: false, status: 0, d: null, code: 'captcha_failed' };
   }
   const grab = d => ({ at: d.access_token, rt: d.refresh_token, exp: now() + (d.expires_in || 3600) });
   const rpc = (f, b, token) => req('/rest/v1/rpc/' + f, b, { token });

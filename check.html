@@ -14,7 +14,7 @@
 (async () => {
   const OURS = ['https://mystix.games', 'https://jessle101.github.io', 'https://appassets.androidplatform.net'], APPS = ['waw://game', 'app://game'], up = location.ancestorOrigins?.[0];
   const say = m => { m.t = 'mystix-check'; if (up && APPS.includes(up)) return parent.postMessage(m, '*'); for (const o of OURS) if (!up || up === o) parent.postMessage(m, o); };
-  const k = await MX.rpc('mx_captcha'); if (parent === window || !k.ok || !k.d) return say({ token: '' });
+  say({ here: 1 }); const k = await MX.rpc('mx_captcha'); if (parent === window || !k.ok || !k.d) return say({ token: '' });
   window.ready = () => turnstile.render('#box', { sitekey: k.d, size: 'flexible', callback: token => say({ token }), 'error-callback': () => { say({ token: '' }); return true; } });
   const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=ready&render=explicit'; s.onerror = () => say({ token: '' }); document.head.append(s);
 })();
