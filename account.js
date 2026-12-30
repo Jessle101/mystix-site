@@ -33,6 +33,16 @@ const MX = (() => {
     if (!user) return null;
     return renewing ||= (navigator.locks ? navigator.locks.request(STORE, renew) : renew()).finally(() => renewing = null);
   }
+  // sign-up, login and emails go through this. When the server has a captcha key (mx_captcha), check.html shows Cloudflare's check in a small window first
+  async function auth(path, body) {
+    const k = await rpc('mx_captcha'); if (!k.ok || !k.d) return req(path, body);
+    const t = await new Promise(done => {
+      const d = document.createElement('dialog'), p = document.createElement('p'), i = document.createElement('iframe'), b = document.createElement('button'); d.className = 'sure'; p.textContent = 'One quick check that you are human.'; i.src = 'check.html'; i.title = 'Security check'; i.className = 'check'; b.className = 'link'; b.type = 'button'; b.textContent = 'Cancel';
+      const hear = e => { if (e.source === i.contentWindow && e.origin === location.origin && e.data?.t === 'mystix-check') end(e.data.token || ''); }, end = v => { removeEventListener('message', hear); d.remove(); done(v); };
+      addEventListener('message', hear); b.onclick = () => end(''); d.addEventListener('cancel', () => end('')); d.append(p, i, b); document.body.append(d); d.showModal();
+    });
+    return t ? req(path, { ...body, gotrue_meta_security: { captcha_token: t } }) : { ok: false, status: 0, d: null, code: 'captcha_failed' };
+  }
   const grab = d => ({ at: d.access_token, rt: d.refresh_token, exp: now() + (d.expires_in || 3600) });
   const rpc = (f, b, token) => req('/rest/v1/rpc/' + f, b, { token });
 
@@ -77,7 +87,7 @@ const MX = (() => {
     addEventListener('click', e => { if (!f.contains(e.target)) out.hidden = true; }); f.addEventListener('keydown', e => { if (e.key === 'Escape') out.hidden = true; }); i.addEventListener('focus', () => { if (out.childNodes.length && i.value.trim().length > 1) out.hidden = false; });
   }
 
-  const SAY = { same_password: 'That is already your password.', email_exists: 'Another account already uses that email.', offline: 'No connection. Check your internet and try again.', invalid_credentials: 'Wrong email or password.', otp_expired: 'That code is wrong or too old. Check it, or send a new one.',
+  const SAY = { captcha_failed: 'The security check did not finish. Please try again.', same_password: 'That is already your password.', email_exists: 'Another account already uses that email.', offline: 'No connection. Check your internet and try again.', invalid_credentials: 'Wrong email or password.', otp_expired: 'That code is wrong or too old. Check it, or send a new one.',
     over_email_send_rate_limit: 'An email was just sent. Wait a minute, then try again.', over_request_rate_limit: 'Too many tries. Wait a few minutes, then try again.',
     weak_password: 'That password is not strong enough. Use 8 characters or more, with a small letter, a capital letter, a number and a symbol.',
     email_address_invalid: 'That email address does not work. Check it for typos.', validation_failed: 'That email address does not work. Check it for typos.',
@@ -126,5 +136,5 @@ const MX = (() => {
   const who = name => { const b = document.createElement('b'), a = document.createElement('a'); a.className = 'who'; a.textContent = name; a.href = 'account.html?player=' + encodeURIComponent(name); a.target = '_blank'; a.rel = 'noopener'; a.title = `See ${name}'s profile`; b.append(paint(a, name)); return b; };
   const wear = pic => { keep({ ...user, pic }); draw(); };
   search();
-  return { req, rpc, token, enter, face, wear, INKS, dye, paint, setInk, FLAIRS, tag, tags, who, why, noMail, sure, span, long, left, when, now, get user() { return user; } };
+  return { req, auth, rpc, token, enter, face, wear, INKS, dye, paint, setInk, FLAIRS, tag, tags, who, why, noMail, sure, span, long, left, when, now, get user() { return user; } };
 })();

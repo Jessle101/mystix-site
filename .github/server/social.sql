@@ -25,8 +25,12 @@ alter table public.chat_reports add column if not exists no bigint generated alw
 alter table public.dm_reports add column if not exists no bigint generated always as identity; alter table public.dm_reports add column if not exists done boolean not null default false;
 create table if not exists public.admin_chat (id bigint generated always as identity primary key, player uuid not null references public.players(id) on delete cascade, body text not null check (char_length(body) between 1 and 1000), at timestamptz not null default now());
 create index if not exists admin_chat_player on public.admin_chat (player);
+-- how often someone did something lately (mx_limit), and values that both pages read. captcha: the public site key of Cloudflare Turnstile. Empty means no check
+create table if not exists public.limits (player uuid not null references public.players(id) on delete cascade, what text not null, at timestamptz not null default clock_timestamp());
+create index if not exists limits_player on public.limits (player, what, at);
+create table if not exists public.settings (key text primary key, value text not null default ''); insert into public.settings(key) values ('captcha') on conflict do nothing;
 create table if not exists public.admin_log (id bigint generated always as identity primary key, at timestamptz not null default now(), what text not null, name text not null, by_name text, note text);
-do $$ declare t text; begin foreach t in array array['admin_chat','admin_log','mods','friends','friend_asks','battles','around','dms','dm_reports'] loop
+do $$ declare t text; begin foreach t in array array['limits','settings','admin_chat','admin_log','mods','friends','friend_asks','battles','around','dms','dm_reports'] loop
   execute format('alter table public.%I enable row level security', t); execute format('revoke all on public.%I from anon, authenticated', t); end loop; end $$;
 
 -- ---------- dates of birth ----------
@@ -84,6 +88,30 @@ create or replace function public.mx_chat_state(p_player uuid) returns json lang
     else json_build_object('state', 'ok', 'mute', case when c.muted_until > now() then c.muted_until end) end
   from public.players p left join public.chat_people c on c.player = p.id where p.id = p_player $$;
 
+-- at most p_max times in p_secs seconds. Answers false when it is too often
+create or replace function public.mx_limit(p_what text, p_max integer, p_secs integer) returns boolean language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  perform pg_advisory_xact_lock(hashtext('mx_limit' || me::text || p_what)); delete from public.limits where player = me and what = p_what and at < clock_timestamp() - p_secs * interval '1 second';
+  if (select count(*) from public.limits where player = me and what = p_what) >= p_max then return false; end if;
+  insert into public.limits(player, what) values (me, p_what); return true;
+end $$;
+create or replace function public.mx_captcha() returns text language sql stable security definer set search_path = '' as $$ select coalesce((select value from public.settings where key = 'captcha'), '') $$;
+create or replace function public.mx_flag(p_id bigint, p_what text) returns text language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); m public.chat;
+begin
+  if public.mx_adult(me) is not true then raise exception 'not allowed'; end if;
+  if p_what = 'unblock' then delete from public.chat_blocks where player = me; return 'ok'; end if;
+  select * into m from public.chat where id = p_id;
+  if m.id is null or m.player = me then return 'gone'; end if;
+  if p_what = 'report' then
+    if not public.mx_limit('report', 10, 600) then return 'wait'; end if;
+    insert into public.chat_reports(message, reporter, author, author_name, body) select m.id, me, m.player, p.name, m.body from public.players p where p.id = m.player on conflict do nothing;
+  elsif p_what = 'block' then insert into public.chat_blocks(player, blocked) values (me, m.player) on conflict do nothing;
+  else return 'bad'; end if;
+  return 'ok';
+end $$;
+
 -- ---------- the global chat: the same one in the game and on the website ----------
 drop function if exists public.mx_chat(text, bigint);
 create or replace function public.mx_chat(p_game text, p_after bigint, p_before bigint default null) returns json language plpgsql stable security definer set search_path = '' as $$
@@ -118,6 +146,7 @@ begin
   if public.mx_rude(b) then return 'rude'; end if;
   perform pg_advisory_xact_lock(hashtext('mx_chat'));   -- one at a time, so that nobody's screen skips a message
   if exists (select 1 from public.chat where player = me and at > clock_timestamp() - interval '3 seconds') then return 'slow'; end if;
+  if not public.mx_limit('say', 15, 60) then return 'slow'; end if;
   insert into public.chat(game, player, body, at, flair) values (p_game, me, b, clock_timestamp(), public.mx_worn(me));
   delete from public.chat where game = p_game and id <= (select c.id from public.chat c where c.game = p_game order by c.id desc offset 1000 limit 1);
   return 'ok';
@@ -186,6 +215,7 @@ begin
     if p_what = 'accept' then return 'gone'; end if;
     if exists (select 1 from public.chat_blocks where player = me and blocked = who) then return 'blocked'; end if;
     if (select count(*) from public.friend_asks where sender = me) >= 50 then return 'many'; end if;
+    if not public.mx_limit('ask', 20, 600) then return 'wait'; end if;
     if not exists (select 1 from public.chat_blocks where player = who and blocked = me) then insert into public.friend_asks(sender, target) values (me, who) on conflict do nothing; end if;
   elsif p_what = 'cancel' then delete from public.friend_asks where sender = me and target = who;
   elsif p_what = 'decline' then delete from public.friend_asks where sender = who and target = me;
@@ -251,6 +281,7 @@ begin
   if public.mx_rude(b) then return 'rude'; end if;
   perform pg_advisory_xact_lock(hashtext('mx_dm' || least(me, who)::text || greatest(me, who)::text));
   if exists (select 1 from public.dms where sender = me and at > clock_timestamp() - interval '1 second') then return 'slow'; end if;
+  if not public.mx_limit('dm', 30, 60) then return 'slow'; end if;
   insert into public.dms(sender, target, body, at) values (me, who, b, clock_timestamp());
   return 'ok';
 end $$;
@@ -258,6 +289,7 @@ create or replace function public.mx_dm_report(p_id bigint) returns text languag
 declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'not logged in'; end if;
+  if not public.mx_limit('report', 10, 600) then return 'wait'; end if;
   insert into public.dm_reports(message, reporter, author, author_name, body) select d.id, me, d.sender, p.name, d.body from public.dms d join public.players p on p.id = d.sender where d.id = p_id and d.target = me on conflict do nothing;
   return case when exists (select 1 from public.dm_reports where message = p_id and reporter = me) then 'ok' else 'gone' end;
 end $$;
@@ -327,7 +359,8 @@ begin
   perform pg_advisory_xact_lock(hashtext('mx_admin_chat')); insert into public.admin_chat(player, body) values (auth.uid(), b); return 'ok';
 end $$;
 
-revoke execute on function public.mx_logs(), public.mx_admin_log(bigint), public.mx_admin_reports(boolean), public.mx_admin_done(text,bigint,boolean), public.mx_admin_chat(bigint), public.mx_admin_say(text), public.mx_admin(text,integer), public.mx_born_ok(date), public.mx_age(date), public.ww_new_player(), public.ww_claim(text,date), public.mx_mod(uuid), public.mx_dm_ok(uuid), public.mx_dm_pair(uuid,uuid), public.mx_chat_state(uuid), public.mx_chat(text,bigint,bigint), public.mx_say(text,text),
+revoke execute on function public.mx_limit(text,integer,integer), public.mx_captcha(), public.mx_flag(bigint,text), public.mx_logs(), public.mx_admin_log(bigint), public.mx_admin_reports(boolean), public.mx_admin_done(text,bigint,boolean), public.mx_admin_chat(bigint), public.mx_admin_say(text), public.mx_admin(text,integer), public.mx_born_ok(date), public.mx_age(date), public.ww_new_player(), public.ww_claim(text,date), public.mx_mod(uuid), public.mx_dm_ok(uuid), public.mx_dm_pair(uuid,uuid), public.mx_chat_state(uuid), public.mx_chat(text,bigint,bigint), public.mx_say(text,text),
   public.mx_hush(bigint,text,bigint), public.mx_set_mod(text,boolean), public.mx_friends(), public.mx_friend(text,text), public.mx_battle(text,text), public.mx_battle_done(text), public.mx_ping(jsonb,boolean), public.mx_dms(text,bigint,bigint), public.mx_dm(text,text), public.mx_dm_report(bigint) from public, anon, authenticated;
-grant execute on function public.mx_admin_log(bigint), public.mx_admin_reports(boolean), public.mx_admin_done(text,bigint,boolean), public.mx_admin_chat(bigint), public.mx_admin_say(text), public.mx_admin(text,integer), public.mx_age(date), public.ww_claim(text,date), public.mx_chat(text,bigint,bigint), public.mx_say(text,text), public.mx_hush(bigint,text,bigint), public.mx_set_mod(text,boolean), public.mx_friends(), public.mx_friend(text,text),
+grant execute on function public.mx_captcha() to anon, authenticated;
+grant execute on function public.mx_flag(bigint,text), public.mx_admin_log(bigint), public.mx_admin_reports(boolean), public.mx_admin_done(text,bigint,boolean), public.mx_admin_chat(bigint), public.mx_admin_say(text), public.mx_admin(text,integer), public.mx_age(date), public.ww_claim(text,date), public.mx_chat(text,bigint,bigint), public.mx_say(text,text), public.mx_hush(bigint,text,bigint), public.mx_set_mod(text,boolean), public.mx_friends(), public.mx_friend(text,text),
   public.mx_battle(text,text), public.mx_battle_done(text), public.mx_ping(jsonb,boolean), public.mx_dms(text,bigint,bigint), public.mx_dm(text,text), public.mx_dm_report(bigint) to authenticated;

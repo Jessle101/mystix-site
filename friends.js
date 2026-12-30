@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id), call = async (f, b = {}) => { const k = await MX.token(); return k ? MX.rpc(f, b, k) : { code: 'offline' }; };
   const tell = t => { $('told').textContent = t || ''; $('told').hidden = !t; };
   const SORT = { medals: ['Medals', (a, b) => b.medals - a.medals || b.ach - a.ach], ach: ['Achievements', (a, b) => b.ach - a.ach || b.medals - a.medals], name: ['Name', () => 0], on: ['Online first', (a, b) => b.on - a.on || b.medals - a.medals], new: ['Newest', (a, b) => new Date(b.at) - new Date(a.at)] };
-  const SAY = { nobody: 'There is no player with that name.', self: 'That is you!', already: 'You are already friends.', full: 'A friends list holds up to 200 friends.', many: 'You have too many open requests. Cancel one first.', blocked: 'You blocked this player. Unblock everyone first.' };
+  const SAY = { wait: 'You did that a lot just now. Wait a few minutes, then try again.', nobody: 'There is no player with that name.', self: 'That is you!', already: 'You are already friends.', full: 'A friends list holds up to 200 friends.', many: 'You have too many open requests. Cancel one first.', blocked: 'You blocked this player. Unblock everyone first.' };
   let F = null, P = null, seen = '', who = '', end = 0, top = 0, turn = 0, busy = false;
   const btn = (text, go, cls = '', label) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; if (label) b.setAttribute('aria-label', label); b.onclick = async () => { b.disabled = true; await go(); if (b.isConnected) b.disabled = false; }; return b; };
   function row(p, small, ...acts) {
@@ -36,7 +36,7 @@
   // ---------- one talk ----------
   const line = m => {
     const p = document.createElement('p'), t = document.createElement('small'), n = document.createElement('b'); t.textContent = MX.when(m.at); if (m.mine) { p.className = 'me'; n.textContent = 'You'; } p.append(m.mine ? n : MX.who(who), ' ', t);
-    if (!m.mine) { const b = btn('Report', async () => { if (!await MX.sure('Report message?', `Are you sure you want to report this message from ${who} to the Mystix team?`, 'Report')) return; const r = await call('mx_dm_report', { p_id: m.id }); if (r.ok && r.d === 'ok') { b.replaceWith(' Reported'); } else tell(MX.why(r)); }); p.append(b); }
+    if (!m.mine) { const b = btn('Report', async () => { if (!await MX.sure('Report message?', `Are you sure you want to report this message from ${who} to the Mystix team?`, 'Report')) return; const r = await call('mx_dm_report', { p_id: m.id }); if (r.ok && r.d === 'ok') { b.replaceWith(' Reported'); } else tell(r.ok ? SAY[r.d] || 'That is not there any more.' : MX.why(r)); }); p.append(b); }
     p.append(document.createElement('br'), m.body); return p;
   };
   function shut(t) { who = ''; turn++; $('dm').hidden = true; tell(t); }

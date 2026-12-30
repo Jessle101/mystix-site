@@ -11,7 +11,7 @@
   }
   async function flag(id, what) {
     const k = await MX.token(), r = k ? await MX.rpc('mx_flag', { p_id: id, p_what: what }, k) : { code: 'offline' };
-    return !r.ok ? MX.why(r) : r.d === 'ok' ? '' : 'That message is gone.';
+    return !r.ok ? MX.why(r) : r.d === 'ok' ? '' : r.d === 'wait' ? 'You did that a lot just now. Wait a few minutes, then try again.' : 'That message is gone.';
   }
   // for moderators: mute or ban the writer of a message for any time, and lift it again. Every button asks first
   function bans(m) {

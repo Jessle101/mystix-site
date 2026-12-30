@@ -81,7 +81,7 @@ function register() {
       if (q.d !== 'ok') return NAME[q.d] || NAME.bad;
       const dob = await bornSure(); if (!dob) return 'Enter your correct date of birth.';
       const ticket = [...crypto.getRandomValues(new Uint8Array(20))].map(x => x.toString(16).padStart(2, '0')).join('');
-      const r = await MX.req('/auth/v1/signup', { email: m, password: p, data: { username: n, ticket, dob } });
+      const r = await MX.auth('/auth/v1/signup', { email: m, password: p, data: { username: n, ticket, dob } });
       if (['user_already_exists', 'email_exists'].includes(r.code) || r.ok && r.d?.identities?.length === 0) return 'This email already has an account. Log in instead.';
       if (!r.ok) return MX.noMail(r) ? 'Your account was not created, because the email with your code could not be sent. That is a problem on our side. Your username and email are still free, so please try again later.' : MX.why(r);
       pw = p; keepWait({ email: m, name: n, ticket, dob, sent: MX.now() });
@@ -103,7 +103,7 @@ function login() {
     stay = $('stay').checked;
     const m = mail(), p = $('p1').value;
     if (!m || !p) return 'Enter your email and password.';
-    const r = await MX.req('/auth/v1/token?grant_type=password', { email: m, password: p });
+    const r = await MX.auth('/auth/v1/token?grant_type=password', { email: m, password: p });
     if (r.code === 'email_not_confirmed') { pw = p; if (wait?.email !== m) keepWait({ email: m, name: '', ticket: '', sent: 0 }); return void code(); }
     return r.ok ? finish(r.d) : MX.why(r);
   }, [['Forgot password', () => forgot($('em').value)], ['Create an account', () => go('register')]]);
@@ -111,7 +111,7 @@ function login() {
 function forgot(m) {
   screen('Forgot Password', 'We send a 6-digit code to your email. Then you choose a new password.', EMAIL, 'Send code', async () => {
     const m = mail(); if (!m) return 'Enter your full email address.';
-    const r = await MX.req('/auth/v1/recover', { email: m });
+    const r = await MX.auth('/auth/v1/recover', { email: m });
     if (!r.ok) return MX.why(r);
     code({ email: m, sent: MX.now() });
   }, [['Back', login]]);
@@ -138,7 +138,7 @@ function code(lost) {
       session.done = w.email; return finish(session);
     }, [['Send a new code', async () => {
       $('rs').disabled = true;
-      const r = lost ? await MX.req('/auth/v1/recover', { email: w.email }) : await MX.req('/auth/v1/resend', { type: 'signup', email: w.email });
+      const r = lost ? await MX.auth('/auth/v1/recover', { email: w.email }) : await MX.auth('/auth/v1/resend', { type: 'signup', email: w.email });
       if (r.ok || r.code === 'over_email_send_rate_limit') { w.sent = MX.now(); if (!lost) keepWait(w); }
       if (r.ok) tries = 0; if ($('oops')) $('oops').textContent = r.ok ? 'A new code is on its way.' : MX.why(r); tick();
     }, 'rs'], ['Cancel', () => {
@@ -303,7 +303,7 @@ const NOW = field('p0', 'Current password', 'password', 'autocomplete="current-p
 async function prove() {
   const p = $('p0').value; if (!p) return 'Enter your current password.';
   const u = await me(); if (!u.email) return MX.user ? MX.why({ code: 'offline' }) : 'You have been logged out. Please log in again.';
-  const r = await MX.req('/auth/v1/token?grant_type=password', { email: u.email, password: p });
+  const r = await MX.auth('/auth/v1/token?grant_type=password', { email: u.email, password: p });
   if (!r.ok) return r.code === 'invalid_credentials' ? 'That is not your current password.' : MX.why(r);
   const old = await MX.token(); if (!await MX.enter(r.d, MX.user.until)) return MX.why({});
   if (old) MX.req('/auth/v1/logout?scope=local', {}, { token: old });
