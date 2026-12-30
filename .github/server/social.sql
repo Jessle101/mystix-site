@@ -20,7 +20,13 @@ create index if not exists dms_pair on public.dms (least(sender, target), greate
 create table if not exists public.dm_reports (message bigint not null, reporter uuid not null references public.players(id) on delete cascade, author uuid not null references public.players(id) on delete cascade,
   author_name text not null, body text not null, at timestamptz not null default now(), primary key (message, reporter));
 create index if not exists dm_reports_author on public.dm_reports (author); create index if not exists dm_reports_reporter on public.dm_reports (reporter);
-do $$ declare t text; begin foreach t in array array['mods','friends','friend_asks','battles','around','dms','dm_reports'] loop
+-- for the admin page: reports that were handled, the team's own chat, and the log. Nobody can change the log: it has no function for that
+alter table public.chat_reports add column if not exists no bigint generated always as identity; alter table public.chat_reports add column if not exists done boolean not null default false;
+alter table public.dm_reports add column if not exists no bigint generated always as identity; alter table public.dm_reports add column if not exists done boolean not null default false;
+create table if not exists public.admin_chat (id bigint generated always as identity primary key, player uuid not null references public.players(id) on delete cascade, body text not null check (char_length(body) between 1 and 1000), at timestamptz not null default now());
+create index if not exists admin_chat_player on public.admin_chat (player);
+create table if not exists public.admin_log (id bigint generated always as identity primary key, at timestamptz not null default now(), what text not null, name text not null, by_name text, note text);
+do $$ declare t text; begin foreach t in array array['admin_chat','admin_log','mods','friends','friend_asks','battles','around','dms','dm_reports'] loop
   execute format('alter table public.%I enable row level security', t); execute format('revoke all on public.%I from anon, authenticated', t); end loop; end $$;
 
 -- ---------- dates of birth ----------
@@ -128,8 +134,12 @@ begin
   if p_secs > 0 then till := now() + p_secs * interval '1 second'; end if;
   if p_what = 'mute' then update public.chat_people set muted_until = till where player = who;
   else update public.chat_people set banned = p_secs = -1, banned_until = till, banned_by = case when p_secs <> 0 then (select name from public.players where id = me) end where player = who; end if;
-  return case when found then 'ok' else 'gone' end;
+  if not found then return 'gone'; end if;
+  insert into public.admin_log(what, name, by_name, note) values (case when p_secs = 0 then 'un' else '' end || p_what, (select name from public.players where id = who), (select name from public.players where id = me), nullif(p_secs, 0)::text);
+  return 'ok';
 end $$;
+-- the older ones, which could only use a few fixed times
+drop function if exists public.mx_mute(bigint, integer); drop function if exists public.mx_ban(bigint, integer);
 -- only the Mystix team makes someone a moderator, or takes it away
 create or replace function public.mx_set_mod(p_name text, p_on boolean) returns text language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); who uuid;
@@ -137,6 +147,7 @@ begin
   if me is null or not public.mx_team(me) then raise exception 'not allowed'; end if;
   select id into who from public.players where key = lower(p_name); if who is null then return 'gone'; end if;
   if p_on then insert into public.mods(player, by_name) values (who, (select name from public.players where id = me)) on conflict do nothing; else delete from public.mods where player = who; end if;
+  if found then insert into public.admin_log(what, name, by_name) values (case when p_on then 'mod' else 'unmod' end, (select name from public.players where id = who), (select name from public.players where id = me)); end if;
   return 'ok';
 end $$;
 
@@ -267,11 +278,56 @@ begin
     json_build_array('In the game now', (select count(*) from public.around where at > now() - interval '50 seconds')), json_build_array('Played in 24 hours', (select count(*) from public.saves where at > now() - interval '1 day')),
     json_build_array('Played in 7 days', (select count(*) from public.saves where at > now() - interval '7 days')), json_build_array('Hours played', (select coalesce(sum(public.mx_played(id)), 0) / 3600 from public.players)),
     json_build_array('Friendships', (select count(*) / 2 from public.friends)), json_build_array('Global Chat messages', (select count(*) from public.chat)),
-    json_build_array('Reported messages', (select count(*) from public.chat_reports) + (select count(*) from public.dm_reports)), json_build_array('Muted or banned', (select count(*) from public.chat_people where banned or banned_until > now() or muted_until > now())),
+    json_build_array('Reports to handle', (select count(*) from public.chat_reports where not done) + (select count(*) from public.dm_reports where not done)), json_build_array('Muted or banned', (select count(*) from public.chat_people where banned or banned_until > now() or muted_until > now())),
     json_build_array('Reviews', (select count(*) from public.reviews)), json_build_array('Contact messages to answer', (select count(*) from public.messages where not done))));
 end $$;
 
-revoke execute on function public.mx_admin(text,integer), public.mx_born_ok(date), public.mx_age(date), public.ww_new_player(), public.ww_claim(text,date), public.mx_mod(uuid), public.mx_dm_ok(uuid), public.mx_dm_pair(uuid,uuid), public.mx_chat_state(uuid), public.mx_chat(text,bigint,bigint), public.mx_say(text,text),
+-- new accounts and new reports write themselves into the log
+create or replace function public.mx_logs() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_table_name = 'players' then insert into public.admin_log(what, name) values ('new', new.name);
+  elsif tg_table_name = 'messages' then insert into public.admin_log(what, name, by_name, note) values ('contact', new.name, null, new.topic);
+  else insert into public.admin_log(what, name, by_name, note) values ('report', new.author_name, (select name from public.players where id = new.reporter), case tg_table_name when 'dm_reports' then 'Direct message' else 'Global Chat' end); end if;
+  return null;
+end $$;
+do $$ declare t text; begin foreach t in array array['players','messages','chat_reports','dm_reports'] loop execute format('drop trigger if exists mx_logs on public.%I', t); execute format('create trigger mx_logs after insert on public.%I for each row execute function public.mx_logs()', t); end loop; end $$;
+create or replace function public.mx_admin_log(p_before bigint default null) returns json language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or not public.mx_team(auth.uid()) then raise exception 'not allowed'; end if;
+  return (select coalesce(json_agg(x order by x.id desc), '[]'::json) from (select * from public.admin_log l where p_before is null or l.id < p_before order by l.id desc limit 50) x);
+end $$;
+-- every report in one list: Global Chat, direct messages (only the message that was reported) and the contact form. The ones to handle first
+create or replace function public.mx_admin_reports(p_done boolean default false) returns json language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or not public.mx_team(auth.uid()) then raise exception 'not allowed'; end if;
+  return (select coalesce(json_agg(x order by x.at desc), '[]'::json) from (select * from (
+      select 'chat' as kind, r.no, r.at, r.done, (select p.name from public.players p where p.id = r.reporter) as by_name, null::text as email, r.author_name as about, null::text as topic, r.body from public.chat_reports r
+      union all select 'dm', r.no, r.at, r.done, (select p.name from public.players p where p.id = r.reporter), null, r.author_name, null, r.body from public.dm_reports r
+      union all select 'contact', m.id, m.at, m.done, coalesce((select p.name from public.players p where p.id = m.player), m.name), m.email, null, m.topic, m.body from public.messages m) a
+    where a.done = p_done order by a.at desc limit 100) x);
+end $$;
+create or replace function public.mx_admin_done(p_kind text, p_no bigint, p_done boolean) returns text language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or not public.mx_team(auth.uid()) then raise exception 'not allowed'; end if;
+  if p_kind = 'chat' then update public.chat_reports set done = p_done where no = p_no; elsif p_kind = 'dm' then update public.dm_reports set done = p_done where no = p_no;
+  elsif p_kind = 'contact' then update public.messages set done = p_done where id = p_no; else return 'bad'; end if;
+  return case when found then 'ok' else 'gone' end;
+end $$;
+-- the team's own chat
+create or replace function public.mx_admin_chat(p_after bigint default 0) returns json language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or not public.mx_team(auth.uid()) then raise exception 'not allowed'; end if;
+  return (select coalesce(json_agg(x order by x.id), '[]'::json) from (select c.id, p.name, c.body, c.at, c.player = auth.uid() as mine from public.admin_chat c join public.players p on p.id = c.player where c.id > coalesce(p_after, 0) order by c.id desc limit 200) x);
+end $$;
+create or replace function public.mx_admin_say(p_body text) returns text language plpgsql security definer set search_path = '' as $$
+declare b text := btrim(coalesce(p_body, ''));
+begin
+  if auth.uid() is null or not public.mx_team(auth.uid()) then raise exception 'not allowed'; end if;
+  if char_length(b) not between 1 and 1000 then return 'bad'; end if;
+  perform pg_advisory_xact_lock(hashtext('mx_admin_chat')); insert into public.admin_chat(player, body) values (auth.uid(), b); return 'ok';
+end $$;
+
+revoke execute on function public.mx_logs(), public.mx_admin_log(bigint), public.mx_admin_reports(boolean), public.mx_admin_done(text,bigint,boolean), public.mx_admin_chat(bigint), public.mx_admin_say(text), public.mx_admin(text,integer), public.mx_born_ok(date), public.mx_age(date), public.ww_new_player(), public.ww_claim(text,date), public.mx_mod(uuid), public.mx_dm_ok(uuid), public.mx_dm_pair(uuid,uuid), public.mx_chat_state(uuid), public.mx_chat(text,bigint,bigint), public.mx_say(text,text),
   public.mx_hush(bigint,text,bigint), public.mx_set_mod(text,boolean), public.mx_friends(), public.mx_friend(text,text), public.mx_battle(text,text), public.mx_battle_done(text), public.mx_ping(jsonb,boolean), public.mx_dms(text,bigint,bigint), public.mx_dm(text,text), public.mx_dm_report(bigint) from public, anon, authenticated;
-grant execute on function public.mx_admin(text,integer), public.mx_age(date), public.ww_claim(text,date), public.mx_chat(text,bigint,bigint), public.mx_say(text,text), public.mx_hush(bigint,text,bigint), public.mx_set_mod(text,boolean), public.mx_friends(), public.mx_friend(text,text),
+grant execute on function public.mx_admin_log(bigint), public.mx_admin_reports(boolean), public.mx_admin_done(text,bigint,boolean), public.mx_admin_chat(bigint), public.mx_admin_say(text), public.mx_admin(text,integer), public.mx_age(date), public.ww_claim(text,date), public.mx_chat(text,bigint,bigint), public.mx_say(text,text), public.mx_hush(bigint,text,bigint), public.mx_set_mod(text,boolean), public.mx_friends(), public.mx_friend(text,text),
   public.mx_battle(text,text), public.mx_battle_done(text), public.mx_ping(jsonb,boolean), public.mx_dms(text,bigint,bigint), public.mx_dm(text,text), public.mx_dm_report(bigint) to authenticated;

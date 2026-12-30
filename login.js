@@ -355,7 +355,7 @@ async function player() {
   add('h2', 'Recent activity'); const acts = [...d.reviews.map(x => ({ ...x, head: `Reviewed Witches and Wizards: ${x.stars} out of 5 stars` })), ...(d.chat || []).map(x => ({ ...x, head: 'Said in the live chat' }))].sort((a, b) => new Date(b.at) - new Date(a.at));
   if (acts.length) add('ul', '', 'acts').append(...acts.map(x => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('small'), t = document.createElement('p'); b.textContent = x.head; s.textContent = new Date(x.at).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }); t.textContent = x.body; li.append(b, ' ', s, t); return li; }));
   else add('p', 'Nothing recent.');
-  if (!d.chat) add('p', 'Live chat comments only show to logged-in players of 18 or over.', 'small');
+  if (!d.chat) add('p', 'Global Chat comments only show to logged-in players of 18 or over.', 'small');
   add('h2', 'Stats'); const st = d.stats.filter(([k]) => STAT[k]); if (!st.length) add('p', 'No stats yet.');
   for (const g of new Set(st.map(([k]) => STAT[k][0]))) {
     const m = add('details'), s = document.createElement('summary'), l = document.createElement('dl'); s.textContent = g; m.append(s, l);
