@@ -70,7 +70,7 @@ const MX = (() => {
   async function sit() {
     const k = await token(); if (!k) return; const n = user?.name, r = await rpc('mx_sit', { p_kind: 'site', p_idle: Math.round((Date.now() - hot) / 1000) }, k);
     if (!r.ok || !r.d || user?.at !== k) return;
-    if (r.d.state === 'out') { if (read()?.at === k) ended('Your account logged in on another device or browser. Only one website log-in works at a time. If that was not you, change your password.'); return; }
+    if (r.d.state === 'out') { if (read()?.at === k) ended(r.d.why === 'idle' ? 'You were away for more than a day, so your log-in ended. Log in to carry on.' : 'Your account logged in on another device or browser. Only one website log-in works at a time. If that was not you, change your password.'); return; }
     states.set(n, r.d.show); dots();
   }
   const sat = () => sitting ||= sit().finally(() => sitting = null);
@@ -141,6 +141,6 @@ const MX = (() => {
   const who = name => { const b = document.createElement('b'), a = document.createElement('a'); a.className = 'who'; a.textContent = name; a.href = 'account.html?player=' + encodeURIComponent(name); a.target = '_blank'; a.rel = 'noopener'; a.title = `See ${name}'s profile`; b.append(paint(a, name)); return b; };
   const wear = pic => { keep({ ...user, pic }); draw(); };
   const setState = (name, st) => { states.set(name, st); dots(); };
-  draw(); sat(); setInterval(() => { sat(); if (!document.hidden) ring(); }, 30000); document.addEventListener('visibilitychange', () => document.hidden || sat());
+  draw(); sat(); setInterval(() => { sat(); if (!document.hidden) ring(); }, 30000); document.addEventListener('visibilitychange', () => { if (document.hidden) return; hot = Date.now(); sat(); });
   return { url: URL_, human, setState, req, auth, rpc, token, enter, face, wear, INKS, dye, paint, setInk, FLAIRS, tag, tags, who, why, noMail, sure, span, long, left, when, now, get user() { return user; } };
 })();

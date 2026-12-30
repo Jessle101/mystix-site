@@ -50,7 +50,7 @@ create or replace function public.mx_find(p_text text) returns json language sql
 -- what everyone may see. Live chat comments only for those who may read the chat: logged in and 18 or over
 create or replace function public.mx_page(p_name text) returns json language sql stable security definer set search_path = '' as $$
   select json_build_object('name', p.name, 'pic', coalesce((select x.pic from public.pictures x where x.player = p.id), ''), 'flair', public.mx_flair(p.id),
-    'about', public.mx_about(p.id), 'ench', public.mx_ench(p.id),
+    'line', case when auth.uid() is not null then public.mx_line(p.id) end, 'about', public.mx_about(p.id), 'ench', public.mx_ench(p.id),
     'reviews', coalesce((select json_agg(json_build_object('game', r.game, 'stars', r.stars, 'body', r.body, 'at', r.at) order by r.at desc) from public.reviews r where r.player = p.id), '[]'::json),
     'chat', case when public.mx_adult(auth.uid()) and not exists (select 1 from public.chat_blocks b where b.player = auth.uid() and b.blocked = p.id) then
       coalesce((select json_agg(json_build_object('body', c.body, 'at', c.at) order by c.at desc) from (select body, at from public.chat where player = p.id and at > now() - interval '7 days' order by at desc limit 10) c), '[]'::json) end,
