@@ -18,7 +18,7 @@
   const alone = parent === window, tried = alone && /^#[\w-]{10,60}$/.test(location.hash) && location.hash.slice(1), show = t => document.body.append(Object.assign(document.createElement('p'), { textContent: t }));
   say({ here: 1 }); const k = await MX.rpc('mx_captcha'); if (tried) k.d = tried; else if (alone || !k.ok || !k.d) return say({ token: '' });
   window.ready = () => turnstile.render('#box', { sitekey: k.d, size: 'flexible', callback: token => alone ? show('The check works.') : say({ token }), 'error-callback': e => { alone ? show('The check failed with code ' + e) : say({ token: '' }); return true; } });
-  const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=ready&render=explicit'; s.onerror = () => say({ token: '' }); document.head.append(s);
+  const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=ready&render=explicit'; s.onerror = () => alone ? show("Cloudflare's script could not load in this browser.") : say({ token: '' }); document.head.append(s);
 })();
 </script>
 </body>
