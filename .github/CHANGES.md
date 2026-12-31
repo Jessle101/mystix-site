@@ -1,0 +1,26 @@
+# Website change notes
+
+Newest first. For both developers and both Claudes: add an entry with every update, backend included. The website shares its version name with the game (`witches-and-wizards`, notes in `CHANGELOG.md` on the version's branch). No page shows a version number.
+
+## Version 1.46 (31 December 2026), with game build 119
+
+The version called 1.50 until now. Branch `v1.46`.
+
+- **Achievements:** `ach.js` has all 66 now. Game build 116 added 11 that were missing here. A public profile that lists an achievement `ach.js` doesn't know stops while drawing (`medal()` in `login.js` reads `ACH[id][0]`), so this list must follow the game's `reference/achievements.json` with every update.
+- **Icons:** those 11 use icons that were in `ach/` already. `.github/tools/make_ach.py` draws their own from the game; it needs Playwright and Chromium.
+- **Text:** "Too Close" says Main Castle, as in the game.
+- **Database:** `mx_ach_rank` in `.github/server/pages.sql` lists the 11 new ids, so they count on the leaderboard and sort by difficulty. The live database gets it as migration `v146_achievements`; see the list of migrations in Supabase to check that it ran. Until then the pages work, and the new ones only don't count there. Counts are refreshed when a player saves.
+- **Cache:** `ach.js?v=1.46` in `account.html` and `leaderboard.html`. Raise `?v=` on every page that loads a file you change.
+- **Way back:** `main` at `2446ce6`.
+
+## 30 December 2026, between 1.36 and 1.46
+
+- Full screen sits left of "Download this Game", centered under the game, with a download icon (`2446ce6`).
+- Google, Discord and GitHub log-in: the buttons show for each provider that is on in Supabase (`login.js`), with logos. New people give a name and date of birth first (`ww_finish` in `oauth.sql`). An account with a password keeps using its password.
+- Privacy policy and terms pages, social links in every footer.
+- Status line on public profiles, and log-out after a day without activity (`mx_line`, `mx_sit`).
+
+## Version 1.36 (30 December 2026)
+
+- Friends, direct messages, Global Chat, admin page, search, status circles, one website log-in and one game at a time, VIP by itself, Download this Game for everyone.
+- Database files: `names.sql`, `social.sql`, `presence.sql`, `oauth.sql`, `search.sql`, `flairs.sql`. Migrations `v136_names`, `v136_social`, `site_search`, `admins_earn_vip_flair`, `v136_presence`, `v136_oauth`, `v136_profile_line`.
