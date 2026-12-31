@@ -2,6 +2,16 @@
 
 Newest first. For both developers and both Claudes: add an entry with every update, backend included. The website shares its version name with the game (`witches-and-wizards`, notes in `CHANGELOG.md` on the version's branch). No page shows a version number.
 
+## Version 1.48 (1 January 2027), with game build 125
+
+Branch `v1.48`. The game's own changes are in `CHANGELOG.md` on its `v1.48` branch (on top of builds 123 and 124, which needed nothing here).
+
+- **Checked, nothing to change on the pages:** no page names a card, a class or a family, and there are no new achievements. "Beat a final boss with every class" (`jackofalltrades` in `ach.js`) counts one class more in the game, with the same words and the same id.
+- **Classes:** the save key `necromancer` is the class "I'm a Fun Guy" now, and the new Necromancer is `lich`. A page that ever shows class names has to use these keys. Records in the save stay with their key.
+- **Save fields:** a Necromancer's run has a new list, `run.grave`. The fields that `mx_stats` and `mx_ach` read kept their meaning.
+- **Database:** no change.
+- **Way back:** `main` at `a3255d2`.
+
 ## Version 1.47 (31 December 2026), with game build 120
 
 Branch `v1.47`. The game's own changes are in `CHANGELOG.md` on its `v1.47` branch.
