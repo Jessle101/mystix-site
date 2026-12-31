@@ -2,6 +2,17 @@
 
 Newest first. For both developers and both Claudes: add an entry with every update, backend included. The website shares its version name with the game (`witches-and-wizards`, notes in `CHANGELOG.md` on the version's branch). No page shows a version number.
 
+## Version 1.47 (31 December 2026), with game build 120
+
+Branch `v1.47`. The game's own changes are in `CHANGELOG.md` on its `v1.47` branch.
+
+- **Text:** Mystic items are called Mythix in the game now, so "Myth Confirmed" in `ach.js` says "Mythix bonus". The ids are the same.
+- **Cache:** `ach.js?v=1.47` in `account.html` and `leaderboard.html`.
+- **Checked, nothing to change:** no page names a card, class or Commander that was renamed. No new achievements, and the save fields the website reads (`mx_stats`, `mx_ach`) kept their meaning. The new class shows up by itself in anything read from the save.
+- **Database:** no change.
+- **Pictures:** `witch.png` and `wizard.png` are the website's own pair and stay as they are. The game's title screen has new ones.
+- **Way back:** `main` at `027ba78`.
+
 ## Version 1.46 (31 December 2026), with game build 119
 
 The version called 1.50 until now. Branch `v1.46`.

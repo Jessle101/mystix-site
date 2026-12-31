@@ -46,7 +46,7 @@ const ACH = {
   calledbluff: ["Called Your Bluff", "Beat The Gambler.", "gambler"],
   secondthoughts: ["Second Thoughts", "Beat The Collector.", "mimic"],
   fourofakind: ["Four of a Kind", "Beat The Duke of Four without losing a tower.", "dice"],
-  mythconfirmed: ["Myth Confirmed", "Find a Mystic bonus in a chest.", "flightschool"],
+  mythconfirmed: ["Myth Confirmed", "Find a Mythix bonus in a chest.", "flightschool"],
   unstoppable: ["Unstoppable", "Win 25 battles in a row.", "megaknight"],
   wholestory: ["The Whole Story", "Beat all 7 bosses 3 times each.", "shades"],
   scholar: ["Scholar", "Unlock 300 entries in the Library.", "bookworm"],
