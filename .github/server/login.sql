@@ -1,4 +1,4 @@
--- Mystix site and game: who may start with what (Version 1.51, build 128 of the game). Run after oauth.sql, presence.sql and social.sql. Running it again is safe.
+-- Mystix site and game: who may start with what (Version 1.51, build 130 of the game). Run after oauth.sql, presence.sql and social.sql. Running it again is safe.
 -- An account made with Google, Discord or GitHub only needs a username. A date of birth is asked for before Global Chat (mx_chat_state, mx_say) and the friends list (below).
 create or replace function public.ww_finish(p_name text, p_dob date default null) returns text language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); n text := public.ww_clean(p_name);
