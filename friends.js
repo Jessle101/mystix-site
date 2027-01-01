@@ -4,7 +4,7 @@
   const tell = t => { $('told').textContent = t || ''; $('told').hidden = !t; };
   const rank = p => ({ on: 2, idle: 1 })[p.st] || 0, STATE = { on: 'Online', idle: 'Idle' };
   const SORT = { medals: ['Medals', (a, b) => b.medals - a.medals || b.ach - a.ach], ach: ['Achievements', (a, b) => b.ach - a.ach || b.medals - a.medals], name: ['Name', () => 0], on: ['Online first', (a, b) => rank(b) - rank(a) || b.fav - a.fav || b.medals - a.medals], new: ['Newest', (a, b) => new Date(b.at) - new Date(a.at)] };
-  const SAY = { wait: 'You did that a lot just now. Wait a few minutes, then try again.', nobody: 'There is no player with that name.', self: 'That is you!', already: 'You are already friends.', full: 'A friends list holds up to 200 friends.', many: 'You have too many open requests. Cancel one first.', blocked: 'You blocked this player. Unblock everyone first.' };
+  const SAY = { wait: 'You did that a lot just now. Wait a few minutes, then try again.', nobody: 'There is no player with that name.', self: 'That is you!', already: 'You are already friends.', full: 'A friends list holds up to 200 friends.', many: 'You have too many open requests. Cancel one first.', blocked: 'You blocked this player. Unblock everyone first.', age: 'Add your date of birth first.' };
   let F = null, P = null, seen = '', who = '', end = 0, top = 0, turn = 0, busy = false;
   const btn = (text, go, cls = '', label) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; if (label) b.setAttribute('aria-label', label); b.onclick = async () => { b.disabled = true; await go(); if (b.isConnected) b.disabled = false; }; return b; };
   function row(p, small, ...acts) {
@@ -17,7 +17,9 @@
   }
   async function pull() {
     if (!MX.user) return; const u = MX.user.name, [f, p] = await Promise.all([call('mx_friends'), call('mx_ping', { p_here: false })]); if (MX.user?.name !== u) return;
-    if (!f.ok || !f.d) { if (!F) $('list').textContent = MX.why(f); return; } F = f.d; P = p.ok ? p.d : null; const k = JSON.stringify([F, P?.battles, $('sort').value]); if (k !== seen) { seen = k; draw(); }
+    if (!f.ok || !f.d) { if (!F) $('list').textContent = MX.why(f); return; }
+    if (!f.d.age) { const a = document.createElement('a'); a.href = 'account.html?to=friends#born'; a.textContent = 'Add your date of birth'; $('out').replaceChildren(a, ' to your account to use your friends list.'); $('out').hidden = false; $('pals').hidden = true; return; }
+    F = f.d; P = p.ok ? p.d : null; const k = JSON.stringify([F, P?.battles, $('sort').value]); if (k !== seen) { seen = k; draw(); }
     if (who && !F.list.some(x => x.name === who && x.dm)) shut('Messages with this player are not available right now.');
   }
   function draw() {

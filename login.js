@@ -24,7 +24,7 @@ function screen(title, text, fields, yes, go, links = []) {
   };
   if (matchMedia('(hover:hover)').matches) box.querySelector('input')?.focus();
 }
-const mail = () => { const m = $('em').value.trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m) ? m : ''; };
+const mail = () => { const m = ($('em')?.value || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m) ? m : ''; };
 // the date of birth: dd/mm/yyyy, the same in every browser. The slashes come by themselves, and the date is repeated in words. The server has the same limits: 4 to 125 years
 const BORN = field('dob', 'Date of birth', 'text', 'inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10" autocomplete="bday"', "Other players can't see it. You can't change it later, so check it.");
 const bornIs = t => { const [, d, m, y] = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t.trim()) || [], q = new Date(Date.UTC(y, m - 1, d)); return y && +y > 999 && q.getUTCMonth() === m - 1 && q.getUTCDate() === +d ? q : null; };
@@ -44,12 +44,12 @@ async function bornSure() {
   if (yes) await MX.sure('Yeah totally… Haha', 'Now enter your real date of birth.', 'OK', '');
   const i = $('dob'); if (i) { i.value = ''; i.dispatchEvent(new Event('input')); i.focus(); }
 }
-// for an account from before Version 1.36
+// asked for the first time someone opens Global Chat or the friends list without one. The server has the same rule
 function born() {
-  screen('Your Date of Birth', 'Your account needs it for the game, Global Chat and messages. Lying about your age can result in a permanent account ban.', BORN, 'Save', async () => {
+  screen('Your Date of Birth', 'You need it for Global Chat and your friends list. Lying about your age can result in a permanent account ban.', BORN, 'Save', async () => {
     const e = badBorn(); if (e) return e; const day = await bornSure(); if (!day) return 'Enter your correct date of birth.';
     const k = await MX.token(), r = k ? await MX.rpc('mx_age', { p_dob: day }, k) : { code: 'offline' }; if (!r.ok) return MX.why(r);
-    if (r.d === 'bad') return 'That date does not look right. Please check it.'; location.href = 'witches-and-wizards.html';
+    if (r.d === 'bad') return 'That date does not look right. Please check it.'; location.href = new URLSearchParams(location.search).get('to') === 'friends' ? 'friends.html' : 'witches-and-wizards.html';
   }); bornUp();
 }
 const EASY = /^(.)\1*$|^(password|passwort|qwerty|qwertyuiop|letmein|iloveyou|welcome|abc|asdfghjkl|admin)?[0-9!]*$/i;
@@ -91,12 +91,12 @@ async function comeBack(q) {
 }
 const NAMED = field('nm', 'Username', 'text', 'autocomplete="username" maxlength="15"', '3 to 15 characters: letters, numbers and one space').replace('</div>', '<p id="named" role="status"></p></div>'), BOTS = '<p class="tx small">If too few players are online, multiplayer may use bots that appear under a real player\'s name, picture and flair. By creating an account you agree that yours can be used this way. You can opt out at any time in your profile settings.</p>';
 function newcomer(s) {
-  screen('Almost Done', 'Choose a username and add your date of birth to finish your account.', NAMED + EMAIL + BORN + BOTS, 'Create account', async () => {
-    const n = $('nm').value.normalize('NFC').trim(), e = n.length < 3 ? NAME.bad : badBorn(); if (e) return e; const dob = await bornSure(); if (!dob) return 'Enter your correct date of birth.';
-    if (await MX.human() === null) return MX.why({ code: 'captcha_failed' }); const r = await MX.rpc('ww_finish', { p_name: n, p_dob: dob }, s.access_token);
-    return !r.ok ? MX.why(r) : r.d === 'ok' ? finish(s) : r.d === 'dob' ? 'That date does not look right. Please check it.' : NAME[r.d] || NAME.bad;
+  screen('Almost Done', 'Choose a username to finish your account. You can add an email and password later, in your profile.', NAMED + BOTS, 'Create account', async () => {
+    const n = $('nm').value.normalize('NFC').trim(); if (n.length < 3) return NAME.bad;
+    if (await MX.human() === null) return MX.why({ code: 'captcha_failed' }); const r = await MX.rpc('ww_finish', { p_name: n }, s.access_token);
+    return !r.ok ? MX.why(r) : r.d === 'ok' ? finish(s) : NAME[r.d] || NAME.bad;
   }, [['Cancel', () => go('login')]]);
-  $('em').value = s.user?.email || ''; $('em').readOnly = true; bornUp(); nameUp();
+  nameUp();
 }
 const NAME = { ok: 'Valid username', bad: 'Invalid username', taken: 'Sorry, this username has already been taken' };
 function register() {
@@ -196,10 +196,14 @@ function profile(said = '') {
   box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><div id="nk" hidden><h2 id="nt">Name colour</h2><div class="inks" role="group" aria-labelledby="nt"></div><details><summary>More colours</summary><p class="small">Unlock these in the game: in the Prestige Shop, or with an achievement.</p><div class="inks shut"></div></details></div><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><details id="page" hidden><summary>Edit your public page</summary><form novalidate><div><label for="ab">Description</label><textarea id="ab" maxlength="300" rows="3"></textarea></div><fieldset><legend>Your 3 favourite enchantments</legend><div class="ench"></div></fieldset><fieldset id="st"><legend>Stats to show</legend><label class="tick"><input type="checkbox" id="auto"> Show my most impressive stats</label><div class="picks"></div></fieldset><p class="note" id="pn" role="status" hidden></p><button class="go">Save</button><a class="link" id="see" target="_blank" rel="noopener">See your public page</a></form></details><details id="bots" hidden><summary>Other</summary><h3>Online status</h3><label class="tick"><input id="hid" type="checkbox"> Always appear invisible</label><p class="tx small">Other players won\'t see when you are online, on the website or in the game. Friends also won\'t see your private lobby in their list.</p><h3>Achievements</h3><label class="tick"><input id="aa" type="checkbox"> <span>Automatically Show Recent Achievements: <b id="aon">OFF</b></span></label><p class="tx small" id="at"></p><div class="picks" id="ap"></div><h3>Multiplayer bots</h3><label class="tick"><input id="bot" type="checkbox"> Let bots use my name, picture and flair</label><p class="tx small">When too few players are online, a bot may play under your name. This is on for every account until you turn it off.</p></details><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
   const f = MX.face(); f.classList.add('big'); box.prepend(f);
   { const s = document.createElement('span'); s.id = 'myn'; s.textContent = MX.user.name; box.querySelector('h1').append(s); } box.querySelector('.note').textContent = said; box.querySelector('.note').hidden = !said;
-  for (const [t, go] of [['Change email', email], ['Change password', password]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = t; b.onclick = go; box.querySelector('.links').before(b); }
-  box.querySelector('.links').before($('bots')); page();
+  box.querySelector('.links').before($('bots')); page(); ways();
   pictures(); flairs(); bots(); colours();
   me().then(u => { if ($('mine')) $('mine').textContent = u.email || ''; });
+}
+// the buttons for email and password. An account made with Google, Discord or GitHub has no password yet, so it gets one button that adds both (mx_login in login.sql)
+async function ways() {
+  const at = $('bots'), k = await MX.token(), r = k ? await MX.rpc('mx_login', {}, k) : null; if (!at.isConnected) return;
+  for (const [t, go] of r?.ok && r.d && !r.d.password ? [['Add email and password', addLogin]] : [['Change email', email], ['Change password', password]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = t; b.onclick = go; at.before(b); }
 }
 // the game's enchantments: name and colour. The icons are in ench/, and the ids match pages.sql
 const ENCH = { evo: ['Unbound', '#c77bff'], lucky: ['Lucky', '#4fe06a'], rich: ['Rich', '#ffc93c'], free: ['Buy 1 Get 1 Free', '#ff7a5c'], drain: ['Mana Drain', '#46b4ff'], ethereal: ['Ethereal', '#b9c4ff'], hungry: ['Hungry', '#ff9a4d'],
@@ -360,18 +364,37 @@ function email() {
     moved(m, m, session.email);
   }, [['Back', () => profile()]]);
 }
-// the code from the new address, then the one from the old address if the server asks for both
-function moved(m, at, old) {
+// adds an email and a password to an account made with Google, Discord or GitHub. It stays the same account. Nothing changes before the code from that email is entered
+function addLogin() {
+  screen('Add Email and Password', 'Then you can also log in with these. Your account stays the same, and your other log-in keeps working. We send a 6-digit code to the email first.', EMAIL + NEW, 'Send code', async () => {
+    const m = mail(); if (!m) return 'Enter your full email address.';
+    const e = badPass([MX.user.name.toLowerCase(), m, m.split('@')[0]]); if (e) return e;
+    const u = await me(), k = await MX.token(); if (!u.email || !k) return MX.user ? MX.why({ code: 'offline' }) : 'You have been logged out. Please log in again.';
+    const same = m === u.email, add = { p: $('p1').value, same }, r = same ? await MX.auth('/auth/v1/otp', { email: m, create_user: false }) : await MX.req('/auth/v1/user', { email: m }, { token: k, method: 'PUT' });
+    if (!r.ok) return MX.why(r);
+    moved(m, m, u.email, add);
+  }, [['Back', () => profile()]]);
+  me().then(u => { if ($('em') && !$('em').value) $('em').value = u.email || ''; });
+}
+// the code from the new address, then the one from the old address if the server asks for both. add = the password that comes with it (addLogin)
+function moved(m, at, old, add) {
   let tries = 0;
-  screen('Check Your Email', `We sent a 6-digit code to ${at}. Look in your spam folder too. Your email stays the same until you enter it.`, field('cd', '6-digit code', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6"'), 'Verify', async () => {
+  screen('Check Your Email', `We sent a 6-digit code to ${at}. Look in your spam folder too. ${add ? 'Nothing changes' : 'Your email stays the same'} until you enter it.`, field('cd', '6-digit code', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6"'), 'Verify', async () => {
+    if (add?.at) return added(m, add);
     const c = $('cd').value.replace(/\D/g, ''); if (c.length !== 6) return 'The code has 6 numbers.';
     if (tries >= 5) return 'Too many wrong codes. Press Cancel and start again.';
-    const r = await MX.req('/auth/v1/verify', { type: 'email_change', email: at, token: c });
+    const r = await MX.req('/auth/v1/verify', { type: add?.same ? 'email' : 'email_change', email: at, token: c });
     if (!r.ok) { if (r.status) tries++; return MX.why(r); }
-    if (!r.d?.access_token) return at === old ? MX.why({}) : void moved(m, old, old);
+    if (!r.d?.access_token) return at === old ? MX.why({}) : void moved(m, old, old, add);
     if (!await MX.enter(r.d, MX.user?.until)) return MX.why({});
+    if (add) { add.at = r.d.access_token; return added(m, add); }
     profile(`Your email is now ${m}. Use it to log in here and in the game.`);
   }, [['Cancel', () => profile()]]);
+}
+// the email is proven: now the password
+async function added(m, add) {
+  const r = await MX.req('/auth/v1/user', { password: add.p }, { token: add.at, method: 'PUT' }); if (!r.ok && r.code !== 'same_password') return MX.why(r);
+  profile(`Done. You can now also log in with ${m} and your password, here and in the game.`);
 }
 addEventListener('mx-account', () => { if (!MX.user && location.hash === '#profile') show(); });
 // someone's public profile: only their name, picture and flairs

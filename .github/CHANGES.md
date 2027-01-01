@@ -2,6 +2,17 @@
 
 Newest first. For both developers and both Claudes: add an entry with every update, backend included. The website shares its version name with the game (`witches-and-wizards`, notes in `CHANGELOG.md` on the version's branch). No page shows a version number.
 
+## Version 1.51, patch (1 January 2027), with game build 129: log-in and accounts
+
+Branch `v1.51`. The game has the same changes, see the top of `CHANGELOG.md` on its `v1.51` branch.
+
+- **Database:** migration `v151_login` = `.github/server/login.sql`. `ww_finish` takes a username only, `mx_login` says if the account has a password, `mx_friends` and `mx_friend` need a date of birth, and `mx_no_join` lets the real owner of an address in when a sign-up with it was never verified.
+- **Supabase settings:** Confirm email is on. The template "Magic link or OTP" holds the 6-digit code.
+- **`login.js`:** `newcomer` asks for a username only. `ways` shows "Add email and password" on a profile without a password, `addLogin`, `moved` and `added` do it after the code. `born` goes back to the friends page when it came from there.
+- **`friends.js`:** asks for the date of birth first.
+- **Cache:** `login.js?v=1.512`, `friends.js?v=1.512`.
+- **Way back:** `main` at `3bfc7ea`, with Confirm email off again.
+
 ## Version 1.51 (1 January 2027), with game build 127
 
 Branch `v1.51`. The game's own changes are at the top of `CHANGELOG.md` on its `v1.51` branch.
