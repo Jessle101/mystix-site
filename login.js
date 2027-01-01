@@ -75,8 +75,9 @@ async function others() {
   const f = box.querySelector('form'), r = await (offers ||= MX.req('/auth/v1/settings', null, { method: 'GET' })), L = OTHERS.filter(([k]) => r.d?.external?.[k]); if (!r.ok) offers = null; if (!f.isConnected || !L.length) return;
   const d = document.createElement('div'), p = document.createElement('p'); d.className = 'with'; p.textContent = 'or'; d.append(p, ...L.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; const s = { google: 'google.png', discord: 'discord-blue.png', github: 'github-dark.png' }[k]; if (s) { const i = new Image(20, 20); i.src = s; i.alt = ''; b.append(i); } b.append(`Continue with ${n}`); b.onclick = () => leaveFor(k); return b; })); f.after(d);
 }
+const pair = async () => { const v = ab(crypto.getRandomValues(new Uint8Array(32))); return [v, ab(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))]; };
 async function leaveFor(k) {
-  const v = ab(crypto.getRandomValues(new Uint8Array(32))), c = ab(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))), to = new URLSearchParams(location.search).get('to');
+  const [v, c] = await pair(), to = new URLSearchParams(location.search).get('to');
   sessionStorage.setItem(WITH, JSON.stringify({ v, to, stay: !!$('stay')?.checked })); location.href = `${MX.url}/auth/v1/authorize?provider=${k}&redirect_to=${encodeURIComponent(location.origin + '/account.html')}&code_challenge=${c}&code_challenge_method=s256`;
 }
 // coming back from there, with a code for one log-in or with an error
@@ -84,7 +85,7 @@ async function comeBack(q) {
   let w = null; try { w = JSON.parse(sessionStorage.getItem(WITH)); } catch {} sessionStorage.removeItem(WITH); history.replaceState(null, '', 'account.html' + (w?.to ? '?to=' + encodeURIComponent(w.to) : '')); box.innerHTML = '<h1>Log In</h1><p class="tx" role="status">One moment...</p>';
   const no = t => { login(); $('oops').textContent = t; };
   if (q.get('error') === 'access_denied') return no('That log-in was cancelled.');
-  if (!q.get('code') || !w?.v) return no('That log-in did not work. If your email already has a Mystix account, log in with your email and password instead.');
+  if (!q.get('code') || !w?.v) return no('That log-in did not work. If your email already has a Mystix account, log in with your email and password, then add this log-in in your profile.');
   const r = await MX.req('/auth/v1/token?grant_type=pkce', { auth_code: q.get('code'), code_verifier: w.v }); if (!r.ok || !r.d?.access_token) return no(MX.why(r)); stay = w.stay;
   const m = await MX.rpc('mx_me', { p_game: 'witches-and-wizards' }, r.d.access_token); if (!m.ok) return no(MX.why(m));
   if (m.d) { const e = await finish(r.d); if (e) no(e); } else newcomer(r.d);
@@ -204,6 +205,23 @@ function profile(said = '') {
 async function ways() {
   const at = $('bots'), k = await MX.token(), r = k ? await MX.rpc('mx_login', {}, k) : null; if (!at.isConnected) return;
   for (const [t, go] of r?.ok && r.d && !r.d.password ? [['Add email and password', addLogin]] : [['Change email', email], ['Change password', password]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = t; b.onclick = go; at.before(b); }
+  const s = r?.ok && r.d && await (offers ||= MX.req('/auth/v1/settings', null, { method: 'GET' })); if (!s?.ok || !at.isConnected) return;
+  for (const [id, n] of OTHERS.filter(([id]) => s.d?.external?.[id])) { const has = r.d.with.includes(id), b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = has ? `${n} is added` : `Add ${n} log-in`; b.disabled = has; b.onclick = () => link(id, b); at.before(b); }
+}
+// adds Google, Discord or GitHub to the account that is logged in here. Supabase only starts this with a live log-in, and refuses one that another player already has
+async function link(id, b) {
+  b.disabled = true; $('oops').textContent = ''; const [v, c] = await pair(), k = await MX.token();
+  const r = k ? await MX.req(`/auth/v1/user/identities/authorize?provider=${id}&redirect_to=${encodeURIComponent(location.origin + '/account.html')}&code_challenge=${c}&code_challenge_method=s256&skip_http_redirect=true`, null, { token: k, method: 'GET' }) : { code: 'offline' };
+  if (!r.ok || !r.d?.url) { b.disabled = false; $('oops').textContent = MX.why(r); return; }
+  sessionStorage.setItem(WITH, JSON.stringify({ v, link: id })); location.href = r.d.url;
+}
+async function linked(q) {
+  let w = null; try { w = JSON.parse(sessionStorage.getItem(WITH)); } catch {} sessionStorage.removeItem(WITH); history.replaceState(null, '', 'account.html#profile'); if (!w?.link) return show();
+  const n = OTHERS.find(x => x[0] === w.link)[1], no = t => { profile(); $('oops').textContent = t; };
+  if (q.get('error_code') === 'identity_already_exists') return no(`That ${n} account already belongs to another player, so it can't be added here.`);
+  if (q.get('error') || !q.get('code')) return no(q.get('error') === 'access_denied' ? 'That was cancelled. Nothing changed.' : `${n} could not be added. Nothing changed.`);
+  const r = await MX.req('/auth/v1/token?grant_type=pkce', { auth_code: q.get('code'), code_verifier: w.v });
+  if (r.ok && r.d?.access_token) await MX.enter(r.d, MX.user?.until); profile(`${n} is added. You can log in with it from now on, here and in the game.`);
 }
 // the game's enchantments: name and colour. The icons are in ench/, and the ids match pages.sql
 const ENCH = { evo: ['Unbound', '#c77bff'], lucky: ['Lucky', '#4fe06a'], rich: ['Rich', '#ffc93c'], free: ['Buy 1 Get 1 Free', '#ff7a5c'], drain: ['Mana Drain', '#46b4ff'], ethereal: ['Ethereal', '#b9c4ff'], hungry: ['Hungry', '#ff9a4d'],
@@ -421,4 +439,4 @@ async function player() {
 }
 const show = () => SEEN ? player() : MX.user ? location.hash === '#born' ? born() : profile() : wait ? code() : location.hash === '#register' ? register() : login();
 const go = h => location.hash === '#' + h ? show() : location.hash = h;
-addEventListener('hashchange', show); { const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), b = q.has('code') || q.has('error') ? q : h.has('error') ? h : null; b && !MX.user ? comeBack(b) : show(); }
+addEventListener('hashchange', show); { const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), b = q.has('code') || q.has('error') ? q : h.has('error') ? h : null; b ? MX.user ? linked(b) : comeBack(b) : show(); }

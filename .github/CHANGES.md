@@ -2,6 +2,12 @@
 
 Newest first. For both developers and both Claudes: add an entry with every update, backend included. The website shares its version name with the game (`witches-and-wizards`, notes in `CHANGELOG.md` on the version's branch). No page shows a version number.
 
+## Version 1.51, patch (1 January 2027), with game build 133: add Google, Discord and GitHub to an account
+
+- **Profile:** "Add Google log-in" and so on, for every account (`link`, `linked` in `login.js`, `?v=1.513`). It starts only from a live log-in. Supabase refuses one that another player has (`identity_already_exists`). The game's profile points here.
+- **Database:** migration `v151_link` (`mx_login` and `mx_no_join` in `login.sql`). **Supabase setting:** Allow manual linking is on.
+- **Not tested:** a real Google, Discord or GitHub being added. **Way back:** turn Allow manual linking off, `main` at `759658a`.
+
 ## Version 1.51, patch (1 January 2027), with game build 131: log-in and accounts
 
 Branch `v1.51`. The game has the same changes, see the top of `CHANGELOG.md` on its `v1.51` branch.
