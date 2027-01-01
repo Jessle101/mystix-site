@@ -2,13 +2,14 @@
 
 Newest first. For both developers and both Claudes: add an entry with every update, backend included. The website shares its version name with the game (`witches-and-wizards`, notes in `CHANGELOG.md` on the version's branch). No page shows a version number.
 
-## Version 1.48 (1 January 2027), with game build 125
+## Version 1.50 (1 January 2027), with game build 126
 
-Branch `v1.48`. The game's own changes are in `CHANGELOG.md` on its `v1.48` branch (on top of builds 123 and 124, which needed nothing here).
+Branch `v1.50-new`. The game's own changes are in `CHANGELOG.md` on its `v1.50-new` branch (on top of builds 123 to 125, Versions 1.48 and 1.49, which needed nothing here).
 
 - **Checked, nothing to change on the pages:** no page names a card, a class or a family, and there are no new achievements. "Beat a final boss with every class" (`jackofalltrades` in `ach.js`) counts one class more in the game, with the same words and the same id.
 - **Classes:** the save key `necromancer` is the class "I'm a Fun Guy" now, and the new Necromancer is `lich`. A page that ever shows class names has to use these keys. Records in the save stay with their key.
-- **Save fields:** a Necromancer's run has a new list, `run.grave`. The fields that `mx_stats` and `mx_ach` read kept their meaning.
+- **New in the game only:** Mythix runes, permanent effects and a training, and champion buildings and spells. Nothing here lists them.
+- **Save fields:** a Necromancer's run has a new list, `run.grave`. Cards can have `lastlaugh`, `adopted`, `boomerang`, `gilded` and `soulmates`, and a run `flung`, `tossed` and `souls`. The fields that `mx_stats` and `mx_ach` read kept their meaning.
 - **Database:** no change.
 - **Way back:** `main` at `a3255d2`.
 
