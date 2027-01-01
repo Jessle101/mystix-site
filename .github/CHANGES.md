@@ -2,6 +2,17 @@
 
 Newest first. For both developers and both Claudes: add an entry with every update, backend included. The website shares its version name with the game (`witches-and-wizards`, notes in `CHANGELOG.md` on the version's branch). No page shows a version number.
 
+## Version 1.51 (1 January 2027), with game build 127
+
+Branch `v1.51`. The game's own changes are at the top of `CHANGELOG.md` on its `v1.51` branch.
+
+- **Profile, favorite runes:** Afraid is gone from the game, so it is gone from the list in `login.js` too. A profile that had it picked just shows the others. `login.js?v=1.51` in `account.html`.
+- **Checked, nothing else to change:** no page names a card, class, relic or rune that changed, and there are no new achievements.
+- **Words:** the game calls permanent effects Enchantments now. No page used the old words.
+- **Save fields:** a run can have `adapt`, `adapted`, `ench` and `enchOwn`, and a card `vampiric`. The fields that `mx_stats` and `mx_ach` read kept their meaning.
+- **Database:** no change.
+- **Way back:** `main` at `a69903d`.
+
 ## Version 1.50 (1 January 2027), with game build 126
 
 Branch `v1.50-new`. The game's own changes are in `CHANGELOG.md` on its `v1.50-new` branch (on top of builds 123 to 125, Versions 1.48 and 1.49, which needed nothing here).

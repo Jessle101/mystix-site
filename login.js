@@ -204,7 +204,7 @@ function profile(said = '') {
 // the game's enchantments: name and colour. The icons are in ench/, and the ids match pages.sql
 const ENCH = { evo: ['Unbound', '#c77bff'], lucky: ['Lucky', '#4fe06a'], rich: ['Rich', '#ffc93c'], free: ['Buy 1 Get 1 Free', '#ff7a5c'], drain: ['Mana Drain', '#46b4ff'], ethereal: ['Ethereal', '#b9c4ff'], hungry: ['Hungry', '#ff9a4d'],
   mender: ['Mender', '#7df0b0'], glass: ['Glass', '#9fefff'], doubled: ['Doubled', '#ffd9a0'], wild: ['Wild', '#ff6fd8'], hero: ['Heroic', '#ffd45e'], cursed: ['Cursed', '#a95bff'], opener: ['Opener', '#f4ff7a'], wings: ['Flying', '#bfe6ff'],
-  inv: ['Indestructible', '#ffd45e'], locked: ['Locked', '#c3cad6'], stuck: ['Consistency', '#ff8cc4'], insured: ['Insurance', '#ff8b8b'], afraid: ['Afraid', '#b8a6ff'] };
+  inv: ['Indestructible', '#ffd45e'], locked: ['Locked', '#c3cad6'], stuck: ['Consistency', '#ff8cc4'], insured: ['Insurance', '#ff8b8b'] };
 const orb = (k, tag = 'span') => { const o = document.createElement(tag), i = new Image; o.className = 'orb'; o.title = ENCH[k][0]; o.style.setProperty('--a', ENCH[k][1]); i.src = `ench/${k}.png`; i.alt = ENCH[k][0]; o.append(i); return o; };
 // the stats: which menu, name, and how to write the number
 const num = v => Math.floor(v).toLocaleString(), STAT = {
@@ -218,7 +218,7 @@ async function page() {
   const at = $('page'), k = await MX.token(), r = k ? await MX.rpc('mx_my_page', {}, k) : null; if (!r?.ok || !r.d || !at.isConnected) return;
   const d = r.d, auto = $('auto'), grid = at.querySelector('.ench'), picks = at.querySelector('.picks'), note = $('pn'), tell = (t, bad) => { note.textContent = t; note.hidden = !t; note.classList.toggle('bad', !!bad); };
   awards(d);
-  let ench = d.ench; $('ab').value = d.about; $('see').href = 'account.html?player=' + encodeURIComponent(MX.user.name);
+  let ench = d.ench.filter(e => ENCH[e]); $('ab').value = d.about; $('see').href = 'account.html?player=' + encodeURIComponent(MX.user.name);
   const mark = () => grid.querySelectorAll('button').forEach(b => { const on = ench.includes(b.value); b.setAttribute('aria-pressed', on); b.disabled = !on && ench.length > 2; });
   grid.replaceChildren(...Object.keys(ENCH).map(e => { const b = orb(e, 'button'); b.type = 'button'; b.value = e; b.onclick = () => { ench = ench.includes(e) ? ench.filter(x => x !== e) : [...ench, e]; tell(''); mark(); }; return b; })); mark();
   const have = d.have.filter(([k]) => STAT[k]), top = have.slice(0, 6).map(x => x[0]), on = d.stats || top;
