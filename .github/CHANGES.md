@@ -2,7 +2,7 @@
 
 Newest first. For both developers and both Claudes: add an entry with every update, backend included. The website shares its version name with the game (`witches-and-wizards`, notes in `CHANGELOG.md` on the version's branch). No page shows a version number.
 
-## Version 1.51, patch (1 January 2027), with game build 130: log-in and accounts
+## Version 1.51, patch (1 January 2027), with game build 131: log-in and accounts
 
 Branch `v1.51`. The game has the same changes, see the top of `CHANGELOG.md` on its `v1.51` branch.
 
