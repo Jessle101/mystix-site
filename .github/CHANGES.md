@@ -5,6 +5,7 @@ Newest first. For both developers and both Claudes: add an entry with every upda
 ## Version 1.61, patch (2 January 2027), website only: terms at sign-up
 
 - **`login.js` (`?v=1.614`):** the paragraph about multiplayer bots is gone from sign-up. `AGREE` takes its place in `register` and `newcomer` (Google, Discord and GitHub): a box that starts unticked, with links to the terms and the privacy policy. Unticked, the form stops with `UNREAD` before anything is sent. Only the page checks it, the server does not, and nothing is stored. The bots setting in profiles is unchanged.
+- **`privacy.html` and `terms.html`:** the privacy policy says that bots can use a player's username, picture and flair, and both say that they can change at any time. New date.
 - **Way back:** `main` at `305217b`, with a new `?v=`.
 
 ## Version 1.61, patch (2 January 2027), website only: layout of the account pages
