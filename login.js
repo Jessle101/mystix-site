@@ -426,16 +426,17 @@ async function player() {
   const d = r.d, add = (tag, text, cls) => { const x = document.createElement(tag); if (text) x.textContent = text; if (cls) x.className = cls; box.append(x); return x; };
   if (d.about) add('p', d.about, 'about');
   add('div', '', 'orbs').append(...d.ench.filter(e => ENCH[e]).map(e => orb(e)));
-  add('h2', 'Recent activity'); const acts = [...d.reviews.map(x => ({ ...x, head: `Reviewed Witches and Wizards: ${x.stars} out of 5 stars` })), ...(d.chat || []).map(x => ({ ...x, head: 'Said in Global Chat' }))].sort((a, b) => new Date(b.at) - new Date(a.at));
+  add('h2', 'Recent activity'); const acts = d.reviews.map(x => ({ ...x, head: `Reviewed Witches and Wizards: ${x.stars} out of 5 stars` })).sort((a, b) => new Date(b.at) - new Date(a.at));
   if (acts.length) add('ul', '', 'acts').append(...acts.map(x => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('small'), t = document.createElement('p'); b.textContent = x.head; s.textContent = new Date(x.at).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }); t.textContent = x.body; li.append(b, ' ', s, t); return li; }));
   else add('p', 'Nothing recent.');
-  if (!d.chat) add('p', 'Global Chat comments only show to logged-in players of 18 or over.', 'small');
   add('h2', 'Stats'); const st = d.stats.filter(([k]) => STAT[k]); if (!st.length) add('p', 'No stats yet.');
   for (const g of new Set(st.map(([k]) => STAT[k][0]))) {
     const m = add('details'), s = document.createElement('summary'), l = document.createElement('dl'); s.textContent = g; m.append(s, l);
     for (const [k, v] of st) if (STAT[k][0] === g) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = STAT[k][1]; b.textContent = amount(k, v); l.append(a, b); }
   }
-  add('h2', 'Achievements'); const won = d.ach.filter(([id]) => Object.hasOwn(ACH, id)); if (won.length) add('ul', '', 'acts').append(...won.map(x => medal(...x))); else add('p', 'None to show yet.');
+  add('h2', 'Achievements'); const known = L => (L || []).filter(([id]) => Object.hasOwn(ACH, id)), won = known(d.ach), all = known(d.all); if (!won.length && !all.length) return void add('p', 'None to show yet.');
+  const ul = add('ul', '', 'acts'); ul.append(...won.map(x => medal(...x))); if (all.length <= won.length) return;
+  const b = add('button', `View all (${all.length})`, 'go'); b.type = 'button'; b.onclick = () => { ul.replaceChildren(...all.map(x => medal(...x))); b.remove(); };
 }
 const show = () => SEEN ? player() : MX.user ? location.hash === '#born' ? born() : profile() : wait ? code() : location.hash === '#register' ? register() : login();
 const go = h => location.hash === '#' + h ? show() : location.hash = h;

@@ -2,6 +2,10 @@
 
 Newest first. For both developers and both Claudes: add an entry with every update, backend included. The website shares its version name with the game (`witches-and-wizards`, notes in `CHANGELOG.md` on the version's branch). No page shows a version number.
 
+## Version 1.61, patch (2 January 2027), with game build 138: public profiles
+
+- **`login.js` (`?v=1.611`), `player`:** no Global Chat comments on a public profile, and a "View all" button after the last achievement. **Database:** migration `v161_profile` (`mx_page` in `pages.sql`: `chat` is gone, `all` is new). **Way back:** `main` at `8b4a69f`.
+
 ## Version 1.51, patch (1 January 2027), with game build 133: add Google, Discord and GitHub to an account
 
 - **Profile:** "Add Google log-in" and so on, for every account (`link`, `linked` in `login.js`, `?v=1.513`). It starts only from a live log-in. Supabase refuses one that another player has (`identity_already_exists`). The game's profile points here.

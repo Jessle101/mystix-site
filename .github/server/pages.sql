@@ -52,10 +52,9 @@ create or replace function public.mx_page(p_name text) returns json language sql
   select json_build_object('name', p.name, 'pic', coalesce((select x.pic from public.pictures x where x.player = p.id), ''), 'flair', public.mx_flair(p.id),
     'line', case when auth.uid() is not null then public.mx_line(p.id) end, 'about', public.mx_about(p.id), 'ench', public.mx_ench(p.id),
     'reviews', coalesce((select json_agg(json_build_object('game', r.game, 'stars', r.stars, 'body', r.body, 'at', r.at) order by r.at desc) from public.reviews r where r.player = p.id), '[]'::json),
-    'chat', case when public.mx_adult(auth.uid()) and not exists (select 1 from public.chat_blocks b where b.player = auth.uid() and b.blocked = p.id) then
-      coalesce((select json_agg(json_build_object('body', c.body, 'at', c.at) order by c.at desc) from (select body, at from public.chat where player = p.id and at > now() - interval '7 days' order by at desc limit 10) c), '[]'::json) end,
     'stats', coalesce((select json_agg(json_build_array(t.k, t.v) order by t.score desc) from (select * from public.mx_stats(p.id) s where g.stats is null or s.k = any(g.stats) order by s.score desc limit case when g.stats is null then 6 end) t), '[]'::json),
-    'ach', coalesce((select json_agg(json_build_array(a.id, a.at) order by a.at desc, public.mx_ach_rank(a.id) desc, a.id) from (select * from public.mx_ach(p.id) y where g.ach_auto or y.id = any(g.ach) order by y.at desc, public.mx_ach_rank(y.id) desc, y.id limit 5) a), '[]'::json))
+    'ach', coalesce((select json_agg(json_build_array(a.id, a.at) order by a.at desc, public.mx_ach_rank(a.id) desc, a.id) from (select * from public.mx_ach(p.id) y where g.ach_auto or y.id = any(g.ach) order by y.at desc, public.mx_ach_rank(y.id) desc, y.id limit 5) a), '[]'::json),
+    'all', coalesce((select json_agg(json_build_array(a.id, a.at) order by a.at desc, public.mx_ach_rank(a.id) desc, a.id) from public.mx_ach(p.id) a), '[]'::json))
   from public.players p left join public.pages g on g.player = p.id where p.key = lower(p_name) $$;
 -- your own settings, with every stat you have so far
 create or replace function public.mx_my_page() returns json language sql stable security definer set search_path = '' as $$
