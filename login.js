@@ -92,10 +92,10 @@ async function comeBack(q) {
   const m = await MX.rpc('mx_me', { p_game: 'witches-and-wizards' }, r.d.access_token); if (!m.ok) return no(MX.why(m));
   if (m.d) { const e = await finish(r.d); if (e) no(e); } else newcomer(r.d);
 }
-const NAMED = field('nm', 'Username', 'text', 'autocomplete="username" maxlength="15"', '3 to 15 characters: letters, numbers and one space').replace('</div>', '<p id="named" role="status"></p></div>'), BOTS = '<p class="tx small">If too few players are online, multiplayer may use bots that appear under a real player\'s name, picture and flair. By creating an account you agree that yours can be used this way. You can opt out at any time in your profile settings.</p>';
+const NAMED = field('nm', 'Username', 'text', 'autocomplete="username" maxlength="15"', '3 to 15 characters: letters, numbers and one space').replace('</div>', '<p id="named" role="status"></p></div>'), AGREE = '<label class="tick agree"><input id="agree" type="checkbox" required> <span>By creating an account you agree to our <a href="terms.html" target="_blank" rel="noopener">Terms and Conditions</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></span></label>', UNREAD = 'To create an account, tick the box to agree to the Terms and Conditions and Privacy Policy.';
 function newcomer(s) {
-  screen('Almost Done', 'Choose a username to finish your account. You can add an email and password later, in your profile.', NAMED + BOTS, 'Create account', async () => {
-    const n = $('nm').value.normalize('NFC').trim(); if (n.length < 3) return NAME.bad;
+  screen('Almost Done', 'Choose a username to finish your account. You can add an email and password later, in your profile.', NAMED + AGREE, 'Create account', async () => {
+    const n = $('nm').value.normalize('NFC').trim(); if (n.length < 3) return NAME.bad; if (!$('agree').checked) return UNREAD;
     if (await MX.human() === null) return MX.why({ code: 'captcha_failed' }); const r = await MX.rpc('ww_finish', { p_name: n }, s.access_token);
     return !r.ok ? MX.why(r) : r.d === 'ok' ? finish(s) : NAME[r.d] || NAME.bad;
   }, [['Cancel', () => go('login')]]);
@@ -104,11 +104,11 @@ function newcomer(s) {
 const NAME = { ok: 'Valid username', bad: 'Invalid username', taken: 'Sorry, this username has already been taken' };
 function register() {
   screen('Register', 'One account for Mystix and Witches and Wizards. If you already have one in the game, log in with it.',
-    NAMED + EMAIL + BORN + NEW + BOTS, 'Create account', async () => {
+    NAMED + EMAIL + BORN + NEW + AGREE, 'Create account', async () => {
       const n = $('nm').value.normalize('NFC').trim(), m = mail();
       if (n.length < 3) return NAME.bad;
       if (!m) return 'Enter your full email address.';
-      const e = badBorn() || badPass([n.toLowerCase(), m, m.split('@')[0]]); if (e) return e;
+      const e = badBorn() || badPass([n.toLowerCase(), m, m.split('@')[0]]); if (e) return e; if (!$('agree').checked) return UNREAD;
       const p = $('p1').value, q = await MX.rpc('ww_name_state', { p_name: n, p_email: m });
       if (!q.ok) return MX.why(q);
       if (q.d !== 'ok') return NAME[q.d] || NAME.bad;

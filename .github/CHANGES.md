@@ -2,6 +2,11 @@
 
 Newest first. For both developers and both Claudes: add an entry with every update, backend included. The website shares its version name with the game (`witches-and-wizards`, notes in `CHANGELOG.md` on the version's branch). No page shows a version number.
 
+## Version 1.61, patch (2 January 2027), website only: terms at sign-up
+
+- **`login.js` (`?v=1.614`):** the paragraph about multiplayer bots is gone from sign-up. `AGREE` takes its place in `register` and `newcomer` (Google, Discord and GitHub): a box that starts unticked, with links to the terms and the privacy policy. Unticked, the form stops with `UNREAD` before anything is sent. Only the page checks it, the server does not, and nothing is stored. The bots setting in profiles is unchanged.
+- **Way back:** `main` at `305217b`, with a new `?v=`.
+
 ## Version 1.61, patch (2 January 2027), website only: layout of the account pages
 
 - **PC, from 900px:** Register and Log In put the form on the left and Google, Discord and GitHub on the right. Register has two fields to a row. A player's own profile and a public profile have two columns, except a public one with no achievements yet.
