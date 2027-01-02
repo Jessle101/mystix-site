@@ -7,9 +7,11 @@ const field = (id, label, type, more = '', hint = '') => `<div><label for="${id}
 const EMAIL = field('em', 'Email', 'email', 'autocomplete="email" maxlength="254"');
 const NEW = field('p1', 'Password', 'password', 'autocomplete="new-password" maxlength="72"', 'At least 8 characters, with a small letter, a capital letter, a number and a symbol such as ! or ?') + field('p2', 'Confirm password', 'password', 'autocomplete="new-password" maxlength="72"');
 
+// how the card lies on a wide screen: '' narrow, 'split' and 'split reg' for Log In and Register, 'two' for profiles. The rules are in style.css
+const lay = l => { box.className = 'c acc ' + l; };
 // one screen: a title, a line of text, its fields, the main button and what it does. go() returns a message when something is wrong
-function screen(title, text, fields, yes, go, links = []) {
-  clearInterval(timer);
+function screen(title, text, fields, yes, go, links = [], look = '') {
+  clearInterval(timer); lay(look);
   box.innerHTML = `<h1></h1><p class="tx"></p><form novalidate>${fields}<p class="note bad" id="oops" role="alert"></p><button class="go"></button></form><div class="links"></div>`;
   box.querySelector('h1').textContent = title;
   const tx = box.querySelector('.tx'); tx.textContent = text; tx.hidden = !text;
@@ -73,7 +75,7 @@ const OTHERS = [['google', 'Google'], ['discord', 'Discord'], ['github', 'GitHub
 let offers = null;
 async function others() {
   const f = box.querySelector('form'), r = await (offers ||= MX.req('/auth/v1/settings', null, { method: 'GET' })), L = OTHERS.filter(([k]) => r.d?.external?.[k]); if (!r.ok) offers = null; if (!f.isConnected || !L.length) return;
-  const d = document.createElement('div'), p = document.createElement('p'); d.className = 'with'; p.textContent = 'or'; d.append(p, ...L.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; const s = { google: 'google.png', discord: 'discord-blue.png', github: 'github-dark.png' }[k]; if (s) { const i = new Image(20, 20); i.src = s; i.alt = ''; b.append(i); } b.append(`Continue with ${n}`); b.onclick = () => leaveFor(k); return b; })); f.after(d);
+  const d = document.createElement('div'), p = document.createElement('p'); d.className = 'with'; p.innerHTML = 'or<span> continue with</span>'; d.append(p, ...L.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; const s = { google: 'google.png', discord: 'discord-blue.png', github: 'github-dark.png' }[k]; if (s) { const i = new Image(20, 20); i.src = s; i.alt = ''; b.append(i); } { const c = document.createElement('span'); c.textContent = 'Continue with '; b.append(c, n); b.setAttribute('aria-label', `Continue with ${n}`); } b.onclick = () => leaveFor(k); return b; })); f.after(d);
 }
 const pair = async () => { const v = ab(crypto.getRandomValues(new Uint8Array(32))); return [v, ab(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))]; };
 async function leaveFor(k) {
@@ -118,7 +120,7 @@ function register() {
       pw = p; keepWait({ email: m, name: n, ticket, dob, sent: MX.now() });
       if (r.d?.access_token) return finish(r.d);
       code();
-    }, [['I already have an account', () => go('login')]]);
+    }, [['I already have an account', () => go('login')]], 'split reg');
   bornUp(); nameUp(); others();
 }
 function nameUp() {
@@ -139,7 +141,7 @@ function login() {
     const r = await MX.auth('/auth/v1/token?grant_type=password', { email: m, password: p });
     if (r.code === 'email_not_confirmed') { pw = p; if (wait?.email !== m) keepWait({ email: m, name: '', ticket: '', sent: 0 }); return void code(); }
     return r.ok ? finish(r.d) : MX.why(r);
-  }, [['Forgot password', () => forgot($('em').value)], ['Create an account', () => go('register')]]); others();
+  }, [['Forgot password', () => forgot($('em').value)], ['Create an account', () => go('register')]], 'split'); others();
 }
 function forgot(m) {
   screen('Forgot Password', 'We send a 6-digit code to your email. Then you choose a new password.', EMAIL, 'Send code', async () => {
@@ -194,16 +196,16 @@ function fresh() {
 // your profile. Changing the email or password asks for the password you have now
 function profile(said = '') {
   clearInterval(timer);
-  box.innerHTML = '<h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p><div id="nk" hidden><h2 id="nt">Name colour</h2><div class="inks" role="group" aria-labelledby="nt"></div><details><summary>More colours</summary><p class="small">Unlock these in the game: in the Prestige Shop, or with an achievement.</p><div class="inks shut"></div></details></div><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><details id="page" hidden><summary>Edit your public page</summary><form novalidate><div><label for="ab">Description</label><textarea id="ab" maxlength="300" rows="3"></textarea></div><fieldset><legend>Your 3 favourite enchantments</legend><div class="ench"></div></fieldset><fieldset id="st"><legend>Stats to show</legend><label class="tick"><input type="checkbox" id="auto"> Show my most impressive stats</label><div class="picks"></div></fieldset><p class="note" id="pn" role="status" hidden></p><button class="go">Save</button><a class="link" id="see" target="_blank" rel="noopener">See your public page</a></form></details><details id="bots" hidden><summary>Other</summary><h3>Online status</h3><label class="tick"><input id="hid" type="checkbox"> Always appear invisible</label><p class="tx small">Other players won\'t see when you are online, on the website or in the game. Friends also won\'t see your private lobby in their list.</p><h3>Achievements</h3><label class="tick"><input id="aa" type="checkbox"> <span>Automatically Show Recent Achievements: <b id="aon">OFF</b></span></label><p class="tx small" id="at"></p><div class="picks" id="ap"></div><h3>Multiplayer bots</h3><label class="tick"><input id="bot" type="checkbox"> Let bots use my name, picture and flair</label><p class="tx small">When too few players are online, a bot may play under your name. This is on for every account until you turn it off.</p></details><p class="note bad" id="oops" role="alert"></p><div class="links"></div>';
-  const f = MX.face(); f.classList.add('big'); box.prepend(f);
+  lay('two'); box.innerHTML = '<div class="l1"><h1></h1><p class="tx" id="mine"></p><p class="note" role="status"></p></div><div class="r"><div id="nk" hidden><h2 id="nt">Name colour</h2><div class="inks" role="group" aria-labelledby="nt"></div><details><summary>More colours</summary><p class="small">Unlock these in the game: in the Prestige Shop, or with an achievement.</p><div class="inks shut"></div></details></div><h2 id="pt">Profile picture</h2><div class="pics" role="group" aria-labelledby="pt"></div><div id="fl" hidden><label for="flair">Flair</label><select id="flair"></select><details><summary>How to get each flair</summary><ul class="how"></ul></details></div><details id="page" hidden><summary>Edit your public page</summary><form novalidate><div><label for="ab">Description</label><textarea id="ab" maxlength="300" rows="3"></textarea></div><fieldset><legend>Your 3 favourite enchantments</legend><div class="ench"></div></fieldset><fieldset id="st"><legend>Stats to show</legend><label class="tick"><input type="checkbox" id="auto"> Show my most impressive stats</label><div class="picks"></div></fieldset><p class="note" id="pn" role="status" hidden></p><button class="go">Save</button><a class="link" id="see" target="_blank" rel="noopener">See your public page</a></form></details><details id="bots" hidden><summary>Other</summary><h3>Online status</h3><label class="tick"><input id="hid" type="checkbox"> Always appear invisible</label><p class="tx small">Other players won\'t see when you are online, on the website or in the game. Friends also won\'t see your private lobby in their list.</p><h3>Achievements</h3><label class="tick"><input id="aa" type="checkbox"> <span>Automatically Show Recent Achievements: <b id="aon">OFF</b></span></label><p class="tx small" id="at"></p><div class="picks" id="ap"></div><h3>Multiplayer bots</h3><label class="tick"><input id="bot" type="checkbox"> Let bots use my name, picture and flair</label><p class="tx small">When too few players are online, a bot may play under your name. This is on for every account until you turn it off.</p></details></div><div class="l2"><p class="note bad" id="oops" role="alert"></p></div>';
+  const f = MX.face(); f.classList.add('big'); box.firstChild.prepend(f);
   { const s = document.createElement('span'); s.id = 'myn'; s.textContent = MX.user.name; box.querySelector('h1').append(s); } box.querySelector('.note').textContent = said; box.querySelector('.note').hidden = !said;
-  box.querySelector('.links').before($('bots')); page(); ways();
+  page(); ways();
   pictures(); flairs(); bots(); colours();
   me().then(u => { if ($('mine')) $('mine').textContent = u.email || ''; });
 }
 // the buttons for email and password. An account made with Google, Discord or GitHub has no password yet, so it gets one button that adds both (mx_login in login.sql)
 async function ways() {
-  const at = $('bots'), k = await MX.token(), r = k ? await MX.rpc('mx_login', {}, k) : null; if (!at.isConnected) return;
+  const at = $('oops'), k = await MX.token(), r = k ? await MX.rpc('mx_login', {}, k) : null; if (!at.isConnected) return;
   for (const [t, go] of r?.ok && r.d && !r.d.password ? [['Add email and password', addLogin]] : [['Change email', email], ['Change password', password]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = t; b.onclick = go; at.before(b); }
   const s = r?.ok && r.d && await (offers ||= MX.req('/auth/v1/settings', null, { method: 'GET' })); if (!s?.ok || !at.isConnected) return;
   for (const [id, n] of OTHERS.filter(([id]) => s.d?.external?.[id])) { const has = r.d.with.includes(id), b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.textContent = has ? `${n} is added` : `Add ${n} log-in`; b.disabled = has; b.onclick = () => link(id, b); at.before(b); }
@@ -418,15 +420,15 @@ addEventListener('mx-account', () => { if (!MX.user && location.hash === '#profi
 // someone's public profile: only their name, picture and flairs
 const SEEN = new URLSearchParams(location.search).get('player');
 async function player() {
-  box.innerHTML = '<h1></h1><p class="tx" role="status">One moment...</p>'; const h1 = box.querySelector('h1'), p = box.querySelector('p'); h1.textContent = SEEN;
+  let to = box; const part = c => { to = document.createElement('div'); to.className = c; box.append(to); }; box.innerHTML = '<h1></h1><p class="tx" role="status">One moment...</p>'; const h1 = box.querySelector('h1'), p = box.querySelector('p'); h1.textContent = SEEN;
   const k = MX.user ? await MX.token() : null, r = await MX.rpc('mx_page', { p_name: SEEN }, k || undefined);
   if (!r.ok || !r.d) { p.textContent = r.ok ? 'There is no player with this name.' : MX.why(r); return; }
-  const f = MX.face(r.d.pic, r.d.name); f.classList.add('big'); box.prepend(f); { const s = document.createElement('span'); s.textContent = r.d.name; h1.replaceChildren(MX.paint(s, r.d.name)); } document.title = r.d.name + ' - Mystix.games';
+  const f = MX.face(r.d.pic, r.d.name); f.classList.add('big'); lay('two'); part('l1'); to.append(f, h1, p); { const s = document.createElement('span'); s.textContent = r.d.name; h1.replaceChildren(MX.paint(s, r.d.name)); } document.title = r.d.name + ' - Mystix.games';
   MX.tags(r.d.flair).forEach(t => h1.append(' ', t)); p.textContent = r.d.line || ''; p.style.fontWeight = 700; p.hidden = !r.d.line;
-  const d = r.d, add = (tag, text, cls) => { const x = document.createElement(tag); if (text) x.textContent = text; if (cls) x.className = cls; box.append(x); return x; };
+  const d = r.d, add = (tag, text, cls) => { const x = document.createElement(tag); if (text) x.textContent = text; if (cls) x.className = cls; to.append(x); return x; };
   if (d.about) add('p', d.about, 'about');
   add('div', '', 'orbs').append(...d.ench.filter(e => ENCH[e]).map(e => orb(e)));
-  add('h2', 'Recent activity'); const acts = d.reviews.map(x => ({ ...x, head: `Reviewed Witches and Wizards: ${x.stars} out of 5 stars` })).sort((a, b) => new Date(b.at) - new Date(a.at));
+  part('l2'); add('h2', 'Recent activity'); const acts = d.reviews.map(x => ({ ...x, head: `Reviewed Witches and Wizards: ${x.stars} out of 5 stars` })).sort((a, b) => new Date(b.at) - new Date(a.at));
   if (acts.length) add('ul', '', 'acts').append(...acts.map(x => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('small'), t = document.createElement('p'); b.textContent = x.head; s.textContent = new Date(x.at).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }); t.textContent = x.body; li.append(b, ' ', s, t); return li; }));
   else add('p', 'Nothing recent.');
   add('h2', 'Stats'); const st = d.stats.filter(([k]) => STAT[k]); if (!st.length) add('p', 'No stats yet.');
@@ -434,7 +436,7 @@ async function player() {
     const m = add('details'), s = document.createElement('summary'), l = document.createElement('dl'); s.textContent = g; m.append(s, l);
     for (const [k, v] of st) if (STAT[k][0] === g) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = STAT[k][1]; b.textContent = amount(k, v); l.append(a, b); }
   }
-  add('h2', 'Achievements'); const known = L => (L || []).filter(([id]) => Object.hasOwn(ACH, id)), won = known(d.ach), all = known(d.all); if (!won.length && !all.length) return void add('p', 'None to show yet.');
+  part('r'); add('h2', 'Achievements'); const known = L => (L || []).filter(([id]) => Object.hasOwn(ACH, id)), won = known(d.ach), all = known(d.all); if (!won.length && !all.length) return void add('p', 'None to show yet.');
   const ul = add('ul', '', 'acts'); ul.append(...won.map(x => medal(...x))); if (all.length <= won.length) return;
   const b = add('button', `View all (${all.length})`, 'go'); b.type = 'button'; b.onclick = () => { ul.replaceChildren(...all.map(x => medal(...x))); b.remove(); };
 }
