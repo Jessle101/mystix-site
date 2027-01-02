@@ -4,10 +4,10 @@ Newest first. For both developers and both Claudes: add an entry with every upda
 
 ## Version 1.61, patch (2 January 2027), website only: layout of the account pages
 
-- **PC, from 900px:** Register and Log In put the form on the left and Google, Discord and GitHub on the right. Register has two fields to a row. A player's own profile and a public profile have two columns.
+- **PC, from 900px:** Register and Log In put the form on the left and Google, Discord and GitHub on the right. Register has two fields to a row. A player's own profile and a public profile have two columns, except a public one with no achievements yet.
 - **Phone, up to 700px:** the account cards are tighter, and the three log-in buttons share one row.
-- **`login.js` (`?v=1.612`):** `lay(look)` sets the card's class: `split`, `split reg` or `two`. `screen` takes it as its last argument. `profile` and `player` sort their parts into `.l1`, `.l2` and `.r`. The buttons of `ways` now go before `#oops`. What the forms check and send is unchanged.
-- **`style.css` (`?v=1.612` on every page):** the block at the end. No database or game change.
+- **`login.js` (`?v=1.613`):** `lay(look)` sets the card's class: `split`, `split reg` or `two`. `screen` takes it as its last argument. `profile` and `player` sort their parts into `.l1`, `.l2` and `.r`. The buttons of `ways` now go before `#oops`. What the forms check and send is unchanged.
+- **`style.css` (`?v=1.613` on every page):** the block at the end. No database or game change.
 - **Other pages:** Play, Leaderboard, VIP and Contact already used the space well, so they are as they were.
 - **Not tested:** a real log-in, a real phone. Profiles were checked with made-up data only. **Way back:** `main` at `0a780fb`, with a new `?v=`.
 

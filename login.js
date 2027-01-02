@@ -75,7 +75,7 @@ const OTHERS = [['google', 'Google'], ['discord', 'Discord'], ['github', 'GitHub
 let offers = null;
 async function others() {
   const f = box.querySelector('form'), r = await (offers ||= MX.req('/auth/v1/settings', null, { method: 'GET' })), L = OTHERS.filter(([k]) => r.d?.external?.[k]); if (!r.ok) offers = null; if (!f.isConnected || !L.length) return;
-  const d = document.createElement('div'), p = document.createElement('p'); d.className = 'with'; p.innerHTML = 'or<span> continue with</span>'; d.append(p, ...L.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; const s = { google: 'google.png', discord: 'discord-blue.png', github: 'github-dark.png' }[k]; if (s) { const i = new Image(20, 20); i.src = s; i.alt = ''; b.append(i); } { const c = document.createElement('span'); c.textContent = 'Continue with '; b.append(c, n); b.setAttribute('aria-label', `Continue with ${n}`); } b.onclick = () => leaveFor(k); return b; })); f.after(d);
+  const d = document.createElement('div'), p = document.createElement('p'); d.className = 'with'; p.innerHTML = 'or<span> continue with</span>'; d.append(p, ...L.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; const s = { google: 'google.png', discord: 'discord-blue.png', github: 'github-dark.png' }[k]; if (s) { const i = new Image(20, 20); i.src = s; i.alt = ''; b.append(i); } { const c = document.createElement('span'), w = document.createElement('span'); w.textContent = 'Continue with '; c.append(w, n); b.append(c); b.setAttribute('aria-label', `Continue with ${n}`); } b.onclick = () => leaveFor(k); return b; })); f.after(d);
 }
 const pair = async () => { const v = ab(crypto.getRandomValues(new Uint8Array(32))); return [v, ab(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))]; };
 async function leaveFor(k) {
@@ -436,7 +436,7 @@ async function player() {
     const m = add('details'), s = document.createElement('summary'), l = document.createElement('dl'); s.textContent = g; m.append(s, l);
     for (const [k, v] of st) if (STAT[k][0] === g) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = STAT[k][1]; b.textContent = amount(k, v); l.append(a, b); }
   }
-  part('r'); add('h2', 'Achievements'); const known = L => (L || []).filter(([id]) => Object.hasOwn(ACH, id)), won = known(d.ach), all = known(d.all); if (!won.length && !all.length) return void add('p', 'None to show yet.');
+  part('r'); add('h2', 'Achievements'); const known = L => (L || []).filter(([id]) => Object.hasOwn(ACH, id)), won = known(d.ach), all = known(d.all); if (!won.length && !all.length) { lay(''); return void add('p', 'None to show yet.'); }
   const ul = add('ul', '', 'acts'); ul.append(...won.map(x => medal(...x))); if (all.length <= won.length) return;
   const b = add('button', `View all (${all.length})`, 'go'); b.type = 'button'; b.onclick = () => { ul.replaceChildren(...all.map(x => medal(...x))); b.remove(); };
 }

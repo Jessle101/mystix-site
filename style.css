@@ -173,11 +173,11 @@ footer .soc{display:flex;justify-content:center;flex-wrap:wrap;gap:0 8px}footer 
 
 /* ---------- Log In, Register and profiles: side by side on a PC, compact on a phone. login.js sets the class (lay) ---------- */
 .with p span{display:none}.acc #named{font-size:15px;line-height:1.35;margin-top:2px}
-.two>div{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start;min-width:0}
+.acc>:is(.l1,.l2,.r){display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start;min-width:0}
 @media(min-width:900px){
 .acc.split{display:grid;width:min(800px,100%);grid-template-columns:minmax(0,1fr) 284px;grid-template-rows:auto auto auto 1fr;gap:10px 32px;padding:32px 36px}
 .split h1,.split .tx:not(.small){grid-column:1/-1}.split form{grid-row:3/5;padding-top:8px}
-.split .with,.split .links{grid-column:2;padding-left:32px;border-left:2px solid #e4d7b4}.split .with{padding-top:8px;align-content:start}.split .links{flex-direction:column;align-items:flex-start;gap:0;margin-top:-10px;padding-top:10px}
+.split .with,.split .links{grid-column:2;padding-left:32px}.split .with,.split .with~.links{border-left:2px solid #e4d7b4}.split .with{padding-top:8px;align-content:start}.split .links{flex-direction:column;align-items:flex-start;gap:0;padding-top:10px}.split .with~.links{margin-top:-10px}
 .acc.reg{width:min(1080px,100%)}.reg form{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
 .reg form>:is(p,button){grid-column:1/-1}
 .reg form>:has(#dob){grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center}.reg form>:has(#dob) label{grid-column:1/-1}.reg #dob_h{margin:0}
@@ -188,5 +188,5 @@ footer .soc{display:flex;justify-content:center;flex-wrap:wrap;gap:0 8px}footer 
 @media(min-width:1101px) and (max-width:1360px){.acc.reg,.acc.two{width:min(1080px,calc(100vw - 280px))}}
 @media(max-width:700px){
 main:has(>.acc){padding:14px 10px}.acc{padding:18px 16px;gap:10px}.acc h1{font-size:32px}.acc form{gap:10px}.acc input:not([type=checkbox]){height:46px}
-.with{grid-template-columns:repeat(3,minmax(0,1fr))}.with p{grid-column:1/-1}.with p span{display:inline}.with button{gap:6px;font-size:16px;min-height:46px;padding:0 4px}.with button span{display:none}
+.with{grid-template-columns:repeat(3,minmax(0,1fr))}.with p{grid-column:1/-1}.with p span{display:inline}.with button{gap:6px;font-size:16px;min-height:46px;padding:0 4px}.with button span span{display:none}
 }
